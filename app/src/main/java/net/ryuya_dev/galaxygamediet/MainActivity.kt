@@ -69,7 +69,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchEnabled: MaterialSwitch
     private lateinit var switchCpuFocus: MaterialSwitch
     private lateinit var switchVmIo: MaterialSwitch
-    private lateinit var switchMemClean: MaterialSwitch
+    private lateinit var switchTrimCached: MaterialSwitch
+    private lateinit var switchDropSlab: MaterialSwitch
 
     private lateinit var sysbgChipGroup: ChipGroup
     private lateinit var gameSwapChipGroup: ChipGroup
@@ -167,7 +168,10 @@ class MainActivity : AppCompatActivity() {
         switchEnabled = addToggleRow(R.string.feat_enabled_title, R.string.feat_enabled_desc)
         switchCpuFocus = addToggleRow(R.string.feat_cpu_focus_title, R.string.feat_cpu_focus_desc)
         switchVmIo = addToggleRow(R.string.feat_vm_io_title, R.string.feat_vm_io_desc)
-        switchMemClean = addToggleRow(R.string.feat_mem_clean_title, R.string.feat_mem_clean_desc)
+        switchTrimCached =
+            addToggleRow(R.string.feat_trim_cached_title, R.string.feat_trim_cached_desc)
+        switchDropSlab =
+            addToggleRow(R.string.feat_drop_slab_title, R.string.feat_drop_slab_desc)
     }
 
     private fun addToggleRow(titleRes: Int, descRes: Int): MaterialSwitch {
@@ -200,11 +204,17 @@ class MainActivity : AppCompatActivity() {
             if (bindingUi || isChecked == currentConfig.vmIoTune) return@setOnCheckedChangeListener
             updateConfig(currentConfig.copy(vmIoTune = isChecked))
         }
-        switchMemClean.setOnCheckedChangeListener { _, isChecked ->
-            if (bindingUi || isChecked == currentConfig.memCleanOnEnter) {
+        switchTrimCached.setOnCheckedChangeListener { _, isChecked ->
+            if (bindingUi || isChecked == currentConfig.trimCachedOnEnter) {
                 return@setOnCheckedChangeListener
             }
-            updateConfig(currentConfig.copy(memCleanOnEnter = isChecked))
+            updateConfig(currentConfig.copy(trimCachedOnEnter = isChecked))
+        }
+        switchDropSlab.setOnCheckedChangeListener { _, isChecked ->
+            if (bindingUi || isChecked == currentConfig.dropSlabOnEnter) {
+                return@setOnCheckedChangeListener
+            }
+            updateConfig(currentConfig.copy(dropSlabOnEnter = isChecked))
         }
 
         sysbgChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
@@ -605,7 +615,8 @@ class MainActivity : AppCompatActivity() {
             switchEnabled.isChecked = cfg.enabled
             switchCpuFocus.isChecked = cfg.cpuFocus
             switchVmIo.isChecked = cfg.vmIoTune
-            switchMemClean.isChecked = cfg.memCleanOnEnter
+            switchTrimCached.isChecked = cfg.trimCachedOnEnter
+            switchDropSlab.isChecked = cfg.dropSlabOnEnter
 
             val sysbgId =
                 when (cfg.sysbgUclampMax) {
@@ -637,7 +648,8 @@ class MainActivity : AppCompatActivity() {
         switchEnabled.isEnabled = ready
         switchCpuFocus.isEnabled = ready
         switchVmIo.isEnabled = ready
-        switchMemClean.isEnabled = ready
+        switchTrimCached.isEnabled = ready
+        switchDropSlab.isEnabled = ready
 
         setChipGroupEnabled(sysbgChipGroup, ready)
         setChipGroupEnabled(gameSwapChipGroup, ready)

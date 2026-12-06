@@ -20,7 +20,8 @@ cpu_focus="1"
 sysbg_uclamp_max="35"
 vm_io_tune="1"
 game_swappiness="15"
-mem_clean_on_enter="1"
+trim_cached_on_enter="1"
+drop_slab_on_enter="1"
 
 load_config() {
     [ -f "$CONF_FILE" ] || return 0
@@ -52,7 +53,17 @@ load_config() {
                 esac
                 ;;
             mem_clean_on_enter)
-                [ "$v" = "0" ] || [ "$v" = "1" ] && mem_clean_on_enter="$v"
+                # 旧設定キーとの後方互換
+                if [ "$v" = "0" ] || [ "$v" = "1" ]; then
+                    trim_cached_on_enter="$v"
+                    drop_slab_on_enter="$v"
+                fi
+                ;;
+            trim_cached_on_enter)
+                [ "$v" = "0" ] || [ "$v" = "1" ] && trim_cached_on_enter="$v"
+                ;;
+            drop_slab_on_enter)
+                [ "$v" = "0" ] || [ "$v" = "1" ] && drop_slab_on_enter="$v"
                 ;;
         esac
     done < "$CONF_FILE"
@@ -121,19 +132,19 @@ apply_enter() {
         [ -w /sys/block/sda/queue/read_ahead_kb ] && echo 128 > /sys/block/sda/queue/read_ahead_kb 2>/dev/null || true
     fi
 
-    # 3. ゲーム突入時の安全メモリ確保（初回突入時のみ）
+    # 3. ゲーム突入時の安全メモリ確保（キャッシュ済み裏アプリ整理 / 不要 Slab 回収を個別制御）
     cleaned_note="skip"
-    if [ "$mem_clean_on_enter" = "1" ] && [ "$was_active" = "0" ]; then
+    if [ "$was_active" = "0" ] && { [ "$trim_cached_on_enter" = "1" ] || [ "$drop_slab_on_enter" = "1" ]; }; then
         avail_before=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo 2>/dev/null)
-        am kill-all >/dev/null 2>&1 || true
-        echo 2 > /proc/sys/vm/drop_caches 2>/dev/null || true
+        [ "$trim_cached_on_enter" = "1" ] && { am kill-all >/dev/null 2>&1 || true; }
+        [ "$drop_slab_on_enter" = "1" ] && { echo 2 > /proc/sys/vm/drop_caches 2>/dev/null || true; }
         avail_after=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo 2>/dev/null)
-        cleaned_note="avail ${avail_before:-0}->${avail_after:-0}MB"
+        cleaned_note="trim=$trim_cached_on_enter,slab=$drop_slab_on_enter(avail ${avail_before:-0}->${avail_after:-0}MB)"
     fi
 
     echo "$pkg" > "$ACTIVE_FILE"
     chmod 0644 "$ACTIVE_FILE" 2>/dev/null || true
-    log_line "ENTER ($pkg): cpu=$cpu_focus(sysbg=$sysbg_uclamp_max) vm=$vm_io_tune(swap=$game_swappiness) clean=$cleaned_note"
+    log_line "ENTER ($pkg): cpu=$cpu_focus(sysbg=$sysbg_uclamp_max) vm=$vm_io_tune(swap=$game_swappiness) mem=$cleaned_note"
 }
 
 apply_exit() {
@@ -218,16 +229,17 @@ case "$CMD" in
             if [ -f "$BASE_FILE" ]; then
                 apply_exit "reload"
             fi
-            mem_clean_on_enter="0"
+            trim_cached_on_enter="0"
+            drop_slab_on_enter="0"
             apply_enter "${cur_pkg:-manual}"
         else
-            log_line "RELOAD: standby (enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness clean=$mem_clean_on_enter)"
+            log_line "RELOAD: standby (enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness trim=$trim_cached_on_enter slab=$drop_slab_on_enter)"
         fi
         ;;
     status)
         active=$(cat "$ACTIVE_FILE" 2>/dev/null)
         echo "ACTIVE_GAME=${active:-none}"
-        echo "CONFIG: enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness clean=$mem_clean_on_enter"
+        echo "CONFIG: enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness trim=$trim_cached_on_enter slab=$drop_slab_on_enter"
         echo "LIVE: top_lat=$(cat /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null) sysbg=$(cat /dev/cpuctl/system-background/cpu.uclamp.max 2>/dev/null) rest=$(cat /dev/cpuset/restricted/cpus 2>/dev/null) swap=$(sysctl -n vm.swappiness 2>/dev/null) stat=$(sysctl -n vm.stat_interval 2>/dev/null) ra=$(cat /sys/block/sda/queue/read_ahead_kb 2>/dev/null)"
         ;;
     *)

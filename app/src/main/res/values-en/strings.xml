@@ -43,8 +43,10 @@
     <string name="feat_cpu_focus_desc">Sets top-app latency_sensitive=1, caps system-background uclamp.max, and isolates restricted tasks to small cores.</string>
     <string name="feat_vm_io_title">Stutter-Free VM / I/O Profile</string>
     <string name="feat_vm_io_desc">Lowers vm.swappiness, extends vm.stat_interval to 60s, and tunes UFS read_ahead_kb to 128 KB during gameplay.</string>
-    <string name="feat_mem_clean_title">Safe Pre-Game Memory Reclaim</string>
-    <string name="feat_mem_clean_desc">Trims cached-only background apps (am kill-all) and drops reclaimable Slab when entering a game.</string>
+    <string name="feat_trim_cached_title">Trim Cached Background Apps on Launch</string>
+    <string name="feat_trim_cached_desc">Clears cached-only background processes (am kill-all) when entering a game while keeping active services, notifications, and IME intact.</string>
+    <string name="feat_drop_slab_title">Reclaim Stale Slab Cache on Launch</string>
+    <string name="feat_drop_slab_desc">Drops reclaimable kernel dentry/inode Slab caches (drop_caches=2) on game launch without stopping any apps.</string>
 
     <string name="section_tuning_title">Profile Tuning</string>
     <string name="section_tuning_desc">Adjust background CPU cap and in-game swappiness applied while gaming.</string>

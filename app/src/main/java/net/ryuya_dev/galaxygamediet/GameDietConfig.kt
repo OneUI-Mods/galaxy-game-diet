@@ -10,7 +10,8 @@ data class GameDietConfig(
     val sysbgUclampMax: String = DEFAULT_SYSBG_UCLAMP_MAX,
     val vmIoTune: Boolean = DEFAULT_VM_IO_TUNE,
     val gameSwappiness: Int = DEFAULT_GAME_SWAPPINESS,
-    val memCleanOnEnter: Boolean = DEFAULT_MEM_CLEAN_ON_ENTER,
+    val trimCachedOnEnter: Boolean = DEFAULT_TRIM_CACHED_ON_ENTER,
+    val dropSlabOnEnter: Boolean = DEFAULT_DROP_SLAB_ON_ENTER,
 ) {
     /**
      * 不正な値を安全域へ正規化したコピーを返す。
@@ -27,7 +28,8 @@ data class GameDietConfig(
                 } else {
                     DEFAULT_GAME_SWAPPINESS
                 },
-            memCleanOnEnter = memCleanOnEnter,
+            trimCachedOnEnter = trimCachedOnEnter,
+            dropSlabOnEnter = dropSlabOnEnter,
         )
 
     /**
@@ -42,7 +44,8 @@ data class GameDietConfig(
             append("sysbg_uclamp_max=").append(safe.sysbgUclampMax).append('\n')
             append("vm_io_tune=").append(if (safe.vmIoTune) "1" else "0").append('\n')
             append("game_swappiness=").append(safe.gameSwappiness).append('\n')
-            append("mem_clean_on_enter=").append(if (safe.memCleanOnEnter) "1" else "0").append('\n')
+            append("trim_cached_on_enter=").append(if (safe.trimCachedOnEnter) "1" else "0").append('\n')
+            append("drop_slab_on_enter=").append(if (safe.dropSlabOnEnter) "1" else "0").append('\n')
         }
     }
 
@@ -52,7 +55,8 @@ data class GameDietConfig(
         const val DEFAULT_SYSBG_UCLAMP_MAX = "35"
         const val DEFAULT_VM_IO_TUNE = true
         const val DEFAULT_GAME_SWAPPINESS = 15
-        const val DEFAULT_MEM_CLEAN_ON_ENTER = true
+        const val DEFAULT_TRIM_CACHED_ON_ENTER = true
+        const val DEFAULT_DROP_SLAB_ON_ENTER = true
 
         const val MIN_SYSBG_UCLAMP = 15
         const val MAX_SYSBG_UCLAMP = 100
@@ -78,7 +82,8 @@ data class GameDietConfig(
             var sysbgMax = DEFAULT_SYSBG_UCLAMP_MAX
             var vmIoTune = DEFAULT_VM_IO_TUNE
             var gameSwap = DEFAULT_GAME_SWAPPINESS
-            var memClean = DEFAULT_MEM_CLEAN_ON_ENTER
+            var trimCached = DEFAULT_TRIM_CACHED_ON_ENTER
+            var dropSlab = DEFAULT_DROP_SLAB_ON_ENTER
 
             for (line in rawText.lineSequence()) {
                 val clean = line.substringBefore('#')
@@ -101,7 +106,15 @@ data class GameDietConfig(
                             gameSwap = it
                         }
                     "mem_clean_on_enter" ->
-                        if (value == "0" || value == "1") memClean = value == "1"
+                        if (value == "0" || value == "1") {
+                            val flag = value == "1"
+                            trimCached = flag
+                            dropSlab = flag
+                        }
+                    "trim_cached_on_enter" ->
+                        if (value == "0" || value == "1") trimCached = value == "1"
+                    "drop_slab_on_enter" ->
+                        if (value == "0" || value == "1") dropSlab = value == "1"
                 }
             }
 
@@ -111,7 +124,8 @@ data class GameDietConfig(
                 sysbgUclampMax = sysbgMax,
                 vmIoTune = vmIoTune,
                 gameSwappiness = gameSwap,
-                memCleanOnEnter = memClean,
+                trimCachedOnEnter = trimCached,
+                dropSlabOnEnter = dropSlab,
             ).normalized()
         }
 

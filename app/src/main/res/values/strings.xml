@@ -43,8 +43,10 @@
     <string name="feat_cpu_focus_desc">top-app を低遅延優先（latency_sensitive=1）にし、裏システムの上限と restricted コアを絞って熱枠をゲームへ集中させます。</string>
     <string name="feat_vm_io_title">スタッター防止 VM / I/O 切替</string>
     <string name="feat_vm_io_desc">ゲーム中だけ swappiness 低下・stat_interval 延長・UFS 先読み適正化を行い、kswapd0 起因のカクつきを抑えます。</string>
-    <string name="feat_mem_clean_title">ゲーム開始時の安全メモリ確保</string>
-    <string name="feat_mem_clean_desc">ゲーム起動直後にキャッシュ済み裏アプリのみ整理（am kill-all）と不要 Slab 回収を行い、空き RAM を確保します。</string>
+    <string name="feat_trim_cached_title">開始時にキャッシュ済み裏アプリを整理</string>
+    <string name="feat_trim_cached_desc">ゲーム起動直後にキャッシュ済み背景アプリのみ整理（am kill-all）します。通知・IME・ランチャーは維持されます。</string>
+    <string name="feat_drop_slab_title">開始時に不要 Slab を回収</string>
+    <string name="feat_drop_slab_desc">アプリを一切落とさず、F2FS の不要な dentry/inode キャッシュ（drop_caches=2）のみを安全に解放します。</string>
 
     <string name="section_tuning_title">プロファイル調整</string>
     <string name="section_tuning_desc">ゲーム実行中だけ適用される裏システム CPU 上限とスワップ抑制の強さを選べます。</string>

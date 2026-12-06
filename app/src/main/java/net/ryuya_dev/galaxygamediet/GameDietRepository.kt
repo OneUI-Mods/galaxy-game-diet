@@ -75,10 +75,10 @@ class GameDietRepository {
             MOD='$MOD_DIR'
             UPD='$MOD_UPDATE_DIR'
             ACTIVE_DIR=''
-            if [ -f "${'$'}MOD/apply.sh" ]; then ACTIVE_DIR="${'$'}MOD"
-            elif [ -f "${'$'}UPD/apply.sh" ]; then ACTIVE_DIR="${'$'}UPD"
-            elif [ -d "${'$'}MOD" ]; then ACTIVE_DIR="${'$'}MOD"
-            elif [ -d "${'$'}UPD" ]; then ACTIVE_DIR="${'$'}UPD"; fi
+            if [ -f "${'$'}UPD/apply.sh" ]; then ACTIVE_DIR="${'$'}UPD"
+            elif [ -f "${'$'}MOD/apply.sh" ]; then ACTIVE_DIR="${'$'}MOD"
+            elif [ -d "${'$'}UPD" ]; then ACTIVE_DIR="${'$'}UPD"
+            elif [ -d "${'$'}MOD" ]; then ACTIVE_DIR="${'$'}MOD"; fi
             if [ -n "${'$'}ACTIVE_DIR" ]; then echo 'MOD_INSTALLED=1'; else echo 'MOD_INSTALLED=0'; fi
             if [ -n "${'$'}ACTIVE_DIR" ] && [ -f "${'$'}ACTIVE_DIR/disable" ]; then echo 'MOD_DISABLED=1'; else echo 'MOD_DISABLED=0'; fi
             if [ -n "${'$'}ACTIVE_DIR" ] && [ -f "${'$'}ACTIVE_DIR/module.prop" ]; then
@@ -238,10 +238,10 @@ class GameDietRepository {
 
         private fun resolveApplyInvocation(args: String): String =
             """
-            if [ -f '$MOD_DIR/apply.sh' ]; then
-              sh '$MOD_DIR/apply.sh' $args
-            elif [ -f '$MOD_UPDATE_DIR/apply.sh' ]; then
+            if [ -f '$MOD_UPDATE_DIR/apply.sh' ]; then
               sh '$MOD_UPDATE_DIR/apply.sh' $args
+            elif [ -f '$MOD_DIR/apply.sh' ]; then
+              sh '$MOD_DIR/apply.sh' $args
             else
               echo 'apply.sh not found' >&2
               exit 127
