@@ -1,6 +1,6 @@
 id=galaxy_game_diet
 name=Galaxy Game Diet
-version=v1.0.3
-versionCode=103
+version=v1.0.4
+versionCode=104
 author=ryuya
 description=ゲーム起動時だけ CPU 熱枠集中・スタッター防止 VM/I/O・安全メモリ確保を自動適用し、終了後に完全復帰する KernelSU モジュール（ゲーム本体無改変）

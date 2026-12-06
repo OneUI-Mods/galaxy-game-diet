@@ -40,7 +40,9 @@ is_screen_off() {
     for b in /sys/class/backlight/*/brightness; do
         [ -r "$b" ] || continue
         found=1
-        val=$(cat "$b" 2>/dev/null | tr -d ' \t\r\n')
+        val=""
+        IFS= read -r val < "$b" 2>/dev/null || continue
+        val="${val%%[[:space:]]*}"
         case "$val" in
             ''|*[!0-9]*) ;;
             *)
@@ -73,7 +75,10 @@ detect_top_game() {
     while read -r pid; do
         [ -n "$pid" ] || continue
         [ -r "/proc/$pid/cmdline" ] || continue
-        cmd=$(tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null | head -n 1)
+        # toybox tr に /proc/<pid>/cmdline を直接渡すと、プロセス消滅時の -ESRCH で無限ループする不具合があるため、
+        # シェル組み込みの read -d '' でフォーク無しに安全にプロセス名（先頭 NUL 区切り）を読み取る。
+        cmd=""
+        IFS= read -r -d '' cmd < "/proc/$pid/cmdline" 2>/dev/null || [ -n "$cmd" ] || continue
         # プロセス名から ":remote" 等のサフィックスを除いたパッケージ名で判定する
         pkg="${cmd%%:*}"
         case "$pkg" in
