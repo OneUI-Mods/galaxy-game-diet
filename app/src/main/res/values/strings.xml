@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Galaxy Game Diet</string>
+    <string name="brand">KernelSU Game Optimizer</string>
+    <string name="headline">ゲーム専用軽量化・自動ブースト</string>
+    <string name="intro">ゲーム本体を一切改変せず、ゲーム起動中だけ CPU 熱枠集中・スタッター防止 VM/I/O・開始時メモリ確保を自動適用し、終了後に元の設定へ完全復帰します。</string>
+
+    <string name="status_label">現在の状態</string>
+    <string name="btn_refresh">更新</string>
+    <string name="status_loading_title">読み込み中…</string>
+    <string name="status_loading_msg">Root 経由でモジュールとゲーム状態を取得しています</string>
+    <string name="status_no_root_title">Root 権限が必要です</string>
+    <string name="status_no_root_msg">KernelSU マネージャーでこのアプリにスーパーユーザー権限を許可してください。</string>
+    <string name="status_no_module_title">モジュール未導入</string>
+    <string name="status_no_module_msg">KernelSU マネージャーから galaxy-game-diet ZIP を導入して再起動してください。</string>
+    <string name="status_disabled_title">モジュール無効中</string>
+    <string name="status_disabled_msg">KernelSU マネージャーで Galaxy Game Diet を有効にしてください。</string>
+    <string name="status_boost_active_title">ゲームブースト稼働中</string>
+    <string name="status_boost_active_msg">対象: %1$s（終了後に通常設定へ自動復帰）</string>
+    <string name="status_standby_title">自動検知待機中</string>
+    <string name="status_standby_msg">対象ゲームが前面に出ると自動で軽量化を適用します。</string>
+    <string name="status_paused_title">自動検知オフ</string>
+    <string name="status_paused_msg">下のトグルから自動ゲーム検知をオンにできます。</string>
+
+    <string name="label_module">モジュール / デーモン</string>
+    <string name="label_active_game">ブースト対象</string>
+    <string name="label_mem_avail">空きメモリ (MemAvailable / Slab)</string>
+    <string name="label_gpu_temp">GPU クロック / 温度 (GPU / CPU)</string>
+    <string name="label_cgroup">cgroup (top-app lat / sys-bg / restricted)</string>
+    <string name="label_vm_io">VM / I/O (swappiness / stat / ra)</string>
+    <string name="value_unknown">—</string>
+    <string name="value_not_installed">未導入</string>
+    <string name="value_disabled">無効</string>
+    <string name="value_standby">待機中</string>
+    <string name="daemon_running">監視中</string>
+    <string name="daemon_stopped">停止</string>
+
+    <string name="section_toggles_title">ゲーム時最適化トグル</string>
+    <string name="section_toggles_desc">すべてゲーム終了時に突入前の設定（Galaxy Memory Diet 等）へ自動復帰します。</string>
+    <string name="feat_enabled_title">自動ゲーム検知を有効にする</string>
+    <string name="feat_enabled_desc">超軽量デーモンが前面アプリを監視し、ゲーム起動時のみ自動で最適化を適用します。</string>
+    <string name="feat_cpu_focus_title">CPU 熱枠＆低遅延集中</string>
+    <string name="feat_cpu_focus_desc">top-app を低遅延優先（latency_sensitive=1）にし、裏システムの上限と restricted コアを絞って熱枠をゲームへ集中させます。</string>
+    <string name="feat_vm_io_title">スタッター防止 VM / I/O 切替</string>
+    <string name="feat_vm_io_desc">ゲーム中だけ swappiness 低下・stat_interval 延長・UFS 先読み適正化を行い、kswapd0 起因のカクつきを抑えます。</string>
+    <string name="feat_mem_clean_title">ゲーム開始時の安全メモリ確保</string>
+    <string name="feat_mem_clean_desc">ゲーム起動直後にキャッシュ済み裏アプリのみ整理（am kill-all）と不要 Slab 回収を行い、空き RAM を確保します。</string>
+
+    <string name="section_tuning_title">プロファイル調整</string>
+    <string name="section_tuning_desc">ゲーム実行中だけ適用される裏システム CPU 上限とスワップ抑制の強さを選べます。</string>
+    <string name="label_sysbg_max">system-background CPU 上限（推奨: 35%）</string>
+    <string name="sysbg_unlimited">無制限</string>
+    <string name="label_game_swappiness">ゲーム中 vm.swappiness（推奨: 15）</string>
+
+    <string name="section_games_title">対象ゲーム管理</string>
+    <string name="section_games_desc">端末内のゲーム（Android CATEGORY_GAME・GameManager 登録済み）を自動認識します。手動追加や除外も可能です。</string>
+    <string name="games_summary">自動検出: %1$d 件 · 手動追加: %2$d 件 · 除外: %3$d 件</string>
+    <string name="btn_manage_games">対象ゲームを編集</string>
+    <string name="btn_sync_games">自動ゲーム同期</string>
+    <string name="dialog_games_title">対象ゲームを選択</string>
+    <string name="dialog_save">保存</string>
+    <string name="dialog_cancel">キャンセル</string>
+    <string name="dialog_no_apps">ユーザーアプリが見つかりませんでした。</string>
+
+    <string name="section_log_title">直近の動作ログ</string>
+    <string name="log_empty">まだ動作ログがありません。</string>
+
+    <string name="btn_test_enter">今すぐテスト適用</string>
+    <string name="btn_test_exit">通常設定へ戻す</string>
+    <string name="footer_safety_note">ゲーム本体の改変・注入は一切行いません。終了時・画面オフ時に元の値へ自動復帰します。</string>
+
+    <string name="msg_applying">反映中…</string>
+    <string name="msg_applied">設定を反映しました</string>
+    <string name="msg_boost_entered">ゲームブーストを適用しました</string>
+    <string name="msg_boost_exited">通常設定へ復元しました</string>
+    <string name="msg_games_synced">対象ゲーム一覧を同期しました（%1$d 件）</string>
+    <string name="msg_games_saved">対象ゲーム設定を保存しました</string>
+    <string name="msg_failed">処理に失敗しました: %1$s</string>
+</resources>

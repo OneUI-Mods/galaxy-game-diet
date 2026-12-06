@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GalaxyGameDiet" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Widget.GameDiet.InfoLabel" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
+        <item name="android:alpha">0.78</item>
+    </style>
+
+    <style name="Widget.GameDiet.InfoValue" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
+    </style>
+</resources>

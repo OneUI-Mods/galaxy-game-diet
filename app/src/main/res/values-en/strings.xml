@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Galaxy Game Diet</string>
+    <string name="brand">KernelSU Game Optimizer</string>
+    <string name="headline">Zero-Touch Game Boost &amp; Diet</string>
+    <string name="intro">Automatically focuses CPU thermal headroom, stutter-free VM/I/O, and free RAM only while a game is in the foreground, then restores your baseline cleanly without modifying any game binaries.</string>
+
+    <string name="status_label">Current Status</string>
+    <string name="btn_refresh">Refresh</string>
+    <string name="status_loading_title">Loading…</string>
+    <string name="status_loading_msg">Reading module and live game state via root</string>
+    <string name="status_no_root_title">Root Required</string>
+    <string name="status_no_root_msg">Grant Superuser permission to Galaxy Game Diet in KernelSU Manager.</string>
+    <string name="status_no_module_title">Module Not Installed</string>
+    <string name="status_no_module_msg">Install the galaxy-game-diet ZIP in KernelSU Manager and reboot.</string>
+    <string name="status_disabled_title">Module Disabled</string>
+    <string name="status_disabled_msg">Enable Galaxy Game Diet in KernelSU Manager.</string>
+    <string name="status_boost_active_title">Game Boost Active</string>
+    <string name="status_boost_active_msg">Target: %1$s (restores automatically on exit)</string>
+    <string name="status_standby_title">Auto-Detection Standby</string>
+    <string name="status_standby_msg">Optimizations activate automatically when a target game comes to the foreground.</string>
+    <string name="status_paused_title">Auto-Detection Off</string>
+    <string name="status_paused_msg">Enable automatic game detection below to activate on launch.</string>
+
+    <string name="label_module">Module / Daemon</string>
+    <string name="label_active_game">Active Boost Target</string>
+    <string name="label_mem_avail">Available RAM / Slab</string>
+    <string name="label_gpu_temp">GPU Clock / Temps (GPU / CPU)</string>
+    <string name="label_cgroup">cgroup (top-app lat / sys-bg / restricted)</string>
+    <string name="label_vm_io">VM / I/O (swappiness / stat / ra)</string>
+    <string name="value_unknown">—</string>
+    <string name="value_not_installed">Not Installed</string>
+    <string name="value_disabled">Disabled</string>
+    <string name="value_standby">Standby</string>
+    <string name="daemon_running">Watching</string>
+    <string name="daemon_stopped">Stopped</string>
+
+    <string name="section_toggles_title">In-Game Optimization Toggles</string>
+    <string name="section_toggles_desc">Every change is automatically reverted to your previous baseline (including Galaxy Memory Diet values) when leaving the game.</string>
+    <string name="feat_enabled_title">Enable Auto Game Detection</string>
+    <string name="feat_enabled_desc">Lightweight daemon watches foreground top-app processes and activates tuning only during gameplay.</string>
+    <string name="feat_cpu_focus_title">CPU Thermal &amp; Latency Focus</string>
+    <string name="feat_cpu_focus_desc">Sets top-app latency_sensitive=1, caps system-background uclamp.max, and isolates restricted tasks to small cores.</string>
+    <string name="feat_vm_io_title">Stutter-Free VM / I/O Profile</string>
+    <string name="feat_vm_io_desc">Lowers vm.swappiness, extends vm.stat_interval to 60s, and tunes UFS read_ahead_kb to 128 KB during gameplay.</string>
+    <string name="feat_mem_clean_title">Safe Pre-Game Memory Reclaim</string>
+    <string name="feat_mem_clean_desc">Trims cached-only background apps (am kill-all) and drops reclaimable Slab when entering a game.</string>
+
+    <string name="section_tuning_title">Profile Tuning</string>
+    <string name="section_tuning_desc">Adjust background CPU cap and in-game swappiness applied while gaming.</string>
+    <string name="label_sysbg_max">system-background CPU cap (Recommended: 35%)</string>
+    <string name="sysbg_unlimited">Unlimited</string>
+    <string name="label_game_swappiness">In-game vm.swappiness (Recommended: 15)</string>
+
+    <string name="section_games_title">Target Games</string>
+    <string name="section_games_desc">Automatically detects installed Android games (CATEGORY_GAME &amp; GameManager). You can also add or exclude any app.</string>
+    <string name="games_summary">Auto: %1$d · Manual: %2$d · Excluded: %3$d</string>
+    <string name="btn_manage_games">Edit Target Games</string>
+    <string name="btn_sync_games">Sync Games</string>
+    <string name="dialog_games_title">Select Target Games</string>
+    <string name="dialog_save">Save</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_no_apps">No user apps found.</string>
+
+    <string name="section_log_title">Recent Event Log</string>
+    <string name="log_empty">No events logged yet.</string>
+
+    <string name="btn_test_enter">Test Boost Now</string>
+    <string name="btn_test_exit">Restore Baseline</string>
+    <string name="footer_safety_note">No game binary injection or modification. Automatically restores baseline on exit or screen off.</string>
+
+    <string name="msg_applying">Applying…</string>
+    <string name="msg_applied">Settings updated</string>
+    <string name="msg_boost_entered">Game boost activated</string>
+    <string name="msg_boost_exited">Baseline restored</string>
+    <string name="msg_games_synced">Synced target games (%1$d detected)</string>
+    <string name="msg_games_saved">Target games saved</string>
+    <string name="msg_failed">Action failed: %1$s</string>
+</resources>

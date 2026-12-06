@@ -1,0 +1,135 @@
+#!/system/bin/sh
+# Galaxy Game Diet 超軽量ゲーム自動検知デーモン
+# dumpsys を連打せず /dev/cpuctl/top-app/cgroup.procs と /proc/<pid>/cmdline のみで監視する。
+MODDIR=${0%/*}
+CONF_DIR="/data/adb/galaxy_game_diet"
+CONF_FILE="$CONF_DIR/config.conf"
+PID_FILE="$CONF_DIR/daemon.pid"
+ACTIVE_FILE="$CONF_DIR/active_game"
+AUTO_LIST="$CONF_DIR/auto_games.list"
+INCLUDE_LIST="$CONF_DIR/include_games.list"
+EXCLUDE_LIST="$CONF_DIR/exclude_games.list"
+
+mkdir -p "$CONF_DIR"
+
+# 多重起動防止
+if [ -f "$PID_FILE" ]; then
+    old_pid=$(cat "$PID_FILE" 2>/dev/null)
+    if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
+        exit 0
+    fi
+fi
+echo $$ > "$PID_FILE"
+chmod 0644 "$PID_FILE" 2>/dev/null || true
+
+cleanup() {
+    rm -f "$PID_FILE"
+}
+trap cleanup EXIT INT TERM
+
+is_enabled() {
+    if [ -f "$CONF_FILE" ]; then
+        val=$(awk -F= '/^[[:space:]]*enabled[[:space:]]*=/{gsub(/[[:space:]\r#].*/,"",$2); print $2; exit}' "$CONF_FILE" 2>/dev/null)
+        [ "$val" = "0" ] && return 1
+    fi
+    return 0
+}
+
+is_screen_off() {
+    for b in /sys/class/backlight/*/brightness; do
+        [ -r "$b" ] || continue
+        val=$(cat "$b" 2>/dev/null)
+        [ "$val" = "0" ] && return 0
+        return 1
+    done
+    return 1
+}
+
+is_target_game() {
+    pkg="$1"
+    [ -z "$pkg" ] && return 1
+    if [ -f "$EXCLUDE_LIST" ] && grep -Fxq "$pkg" "$EXCLUDE_LIST" 2>/dev/null; then
+        return 1
+    fi
+    if [ -f "$INCLUDE_LIST" ] && grep -Fxq "$pkg" "$INCLUDE_LIST" 2>/dev/null; then
+        return 0
+    fi
+    if [ -f "$AUTO_LIST" ] && grep -Fxq "$pkg" "$AUTO_LIST" 2>/dev/null; then
+        return 0
+    fi
+    return 1
+}
+
+detect_top_game() {
+    [ -r /dev/cpuctl/top-app/cgroup.procs ] || return 1
+    while read -r pid; do
+        [ -n "$pid" ] || continue
+        [ -r "/proc/$pid/cmdline" ] || continue
+        cmd=$(tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null | head -n 1)
+        # プロセス名から ":remote" 等のサフィックスを除いたパッケージ名で判定する
+        pkg="${cmd%%:*}"
+        case "$pkg" in
+            *.*)
+                if is_target_game "$pkg"; then
+                    echo "$pkg"
+                    return 0
+                fi
+                ;;
+        esac
+    done < /dev/cpuctl/top-app/cgroup.procs
+    return 1
+}
+
+miss_count=0
+sync_tick=0
+
+while true; do
+    if ! is_enabled; then
+        if [ -f "$ACTIVE_FILE" ]; then
+            sh "$MODDIR/apply.sh" exit disabled >/dev/null 2>&1 || true
+        fi
+        sleep 4
+        continue
+    fi
+
+    # 画面オフ時は即座に通常設定へ戻してスリープ消費を抑える
+    if is_screen_off; then
+        if [ -f "$ACTIVE_FILE" ]; then
+            sh "$MODDIR/apply.sh" exit screen-off >/dev/null 2>&1 || true
+        fi
+        miss_count=0
+        sleep 5
+        continue
+    fi
+
+    # 約 10 分ごとに GameManager 登録ゲーム一覧を軽量同期する
+    sync_tick=$((sync_tick + 1))
+    if [ "$sync_tick" -ge 300 ]; then
+        sync_tick=0
+        sh "$MODDIR/apply.sh" sync-games >/dev/null 2>&1 || true
+    fi
+
+    detected=$(detect_top_game)
+    if [ -n "$detected" ]; then
+        miss_count=0
+        cur_active=$(cat "$ACTIVE_FILE" 2>/dev/null)
+        if [ "$cur_active" != "$detected" ]; then
+            sh "$MODDIR/apply.sh" enter "$detected" >/dev/null 2>&1 || true
+        fi
+    else
+        if [ -f "$ACTIVE_FILE" ]; then
+            cur_active=$(cat "$ACTIVE_FILE" 2>/dev/null)
+            # 手動テストモード（manual）は自動終了せずユーザー操作に委ねる
+            if [ "$cur_active" != "manual" ]; then
+                miss_count=$((miss_count + 1))
+                # 約 4 秒（2 回連続未検出）でホーム復帰と判定し誤解除を防ぐ
+                if [ "$miss_count" -ge 2 ]; then
+                    sh "$MODDIR/apply.sh" exit left-game >/dev/null 2>&1 || true
+                    miss_count=0
+                fi
+            fi
+        fi
+    fi
+
+    sleep 2
+done

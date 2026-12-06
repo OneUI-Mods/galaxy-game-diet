@@ -1,0 +1,237 @@
+#!/system/bin/sh
+# Galaxy Game Diet: ゲーム突入時の安全ブースト適用・終了時の完全復元スクリプト
+MODDIR=${0%/*}
+CONF_DIR="/data/adb/galaxy_game_diet"
+CONF_FILE="$CONF_DIR/config.conf"
+BASE_FILE="$CONF_DIR/saved_baseline.conf"
+ACTIVE_FILE="$CONF_DIR/active_game"
+AUTO_LIST="$CONF_DIR/auto_games.list"
+LOG_FILE="$MODDIR/last_event.log"
+LOCK_DIR="$MODDIR/.apply.lock"
+
+CMD="${1:-status}"
+ARG2="${2:-manual}"
+
+mkdir -p "$CONF_DIR"
+
+# 既定値（実機検証で効果を確認済みの推奨プロファイル）
+enabled="1"
+cpu_focus="1"
+sysbg_uclamp_max="35"
+vm_io_tune="1"
+game_swappiness="15"
+mem_clean_on_enter="1"
+
+load_config() {
+    [ -f "$CONF_FILE" ] || return 0
+    while IFS='=' read -r raw_k raw_v; do
+        k=$(echo "$raw_k" | tr -d ' \t\r')
+        v=$(echo "$raw_v" | sed 's/#.*//' | tr -d ' \t\r')
+        [ -z "$k" ] && continue
+        case "$k" in
+            enabled)
+                [ "$v" = "0" ] || [ "$v" = "1" ] && enabled="$v"
+                ;;
+            cpu_focus)
+                [ "$v" = "0" ] || [ "$v" = "1" ] && cpu_focus="$v"
+                ;;
+            sysbg_uclamp_max)
+                case "$v" in
+                    max) sysbg_uclamp_max="max" ;;
+                    ''|*[!0-9]*) ;;
+                    *) [ "$v" -ge 15 ] && [ "$v" -le 100 ] && sysbg_uclamp_max="$v" ;;
+                esac
+                ;;
+            vm_io_tune)
+                [ "$v" = "0" ] || [ "$v" = "1" ] && vm_io_tune="$v"
+                ;;
+            game_swappiness)
+                case "$v" in
+                    ''|*[!0-9]*) ;;
+                    *) [ "$v" -ge 1 ] && [ "$v" -le 60 ] && game_swappiness="$v" ;;
+                esac
+                ;;
+            mem_clean_on_enter)
+                [ "$v" = "0" ] || [ "$v" = "1" ] && mem_clean_on_enter="$v"
+                ;;
+        esac
+    done < "$CONF_FILE"
+}
+
+acquire_lock() {
+    i=0
+    while ! mkdir "$LOCK_DIR" 2>/dev/null; do
+        i=$((i + 1))
+        if [ "$i" -ge 15 ]; then
+            rm -rf "$LOCK_DIR"
+            mkdir "$LOCK_DIR" 2>/dev/null || return 1
+            break
+        fi
+        sleep 1
+    done
+    trap 'rm -rf "$LOCK_DIR"' EXIT INT TERM
+}
+
+log_line() {
+    echo "[$(date '+%H:%M:%S')] $*" >> "$LOG_FILE"
+    # ログ肥大化を防ぐため最新 80 行のみ保持する
+    if [ "$(wc -l < "$LOG_FILE" 2>/dev/null || echo 0)" -gt 100 ]; then
+        tail -n 80 "$LOG_FILE" > "${LOG_FILE}.tmp" 2>/dev/null && mv "${LOG_FILE}.tmp" "$LOG_FILE"
+    fi
+    chmod 0644 "$LOG_FILE" 2>/dev/null || true
+}
+
+save_baseline_if_needed() {
+    [ -f "$BASE_FILE" ] && return 0
+    b_top_lat=$(cat /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null | tr -d ' \t\r\n')
+    b_sysbg=$(cat /dev/cpuctl/system-background/cpu.uclamp.max 2>/dev/null | tr -d ' \t\r\n')
+    b_rest=$(cat /dev/cpuset/restricted/cpus 2>/dev/null | tr -d ' \t\r\n')
+    b_swap=$(sysctl -n vm.swappiness 2>/dev/null | tr -d ' \t\r\n')
+    b_stat=$(sysctl -n vm.stat_interval 2>/dev/null | tr -d ' \t\r\n')
+    b_ra=$(cat /sys/block/sda/queue/read_ahead_kb 2>/dev/null | tr -d ' \t\r\n')
+    {
+        echo "top_lat=${b_top_lat:-0}"
+        echo "sysbg_max=${b_sysbg:-max}"
+        echo "rest_cpus=${b_rest:-0-7}"
+        echo "swappiness=${b_swap:-60}"
+        echo "stat_interval=${b_stat:-10}"
+        echo "read_ahead=${b_ra:-512}"
+    } > "$BASE_FILE"
+    chmod 0644 "$BASE_FILE" 2>/dev/null || true
+}
+
+apply_enter() {
+    pkg="$1"
+    was_active=0
+    [ -f "$ACTIVE_FILE" ] && was_active=1
+
+    save_baseline_if_needed
+
+    # 1. CPU 熱枠＆低遅延集中
+    if [ "$cpu_focus" = "1" ]; then
+        [ -w /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && echo 1 > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null || true
+        [ -w /dev/cpuctl/system-background/cpu.uclamp.max ] && echo "$sysbg_uclamp_max" > /dev/cpuctl/system-background/cpu.uclamp.max 2>/dev/null || true
+        [ -w /dev/cpuset/restricted/cpus ] && echo "0-1" > /dev/cpuset/restricted/cpus 2>/dev/null || true
+    fi
+
+    # 2. スタッター防止 VM / I/O
+    if [ "$vm_io_tune" = "1" ]; then
+        sysctl -w "vm.swappiness=$game_swappiness" >/dev/null 2>&1 || true
+        sysctl -w vm.stat_interval=60 >/dev/null 2>&1 || true
+        [ -w /sys/block/sda/queue/read_ahead_kb ] && echo 128 > /sys/block/sda/queue/read_ahead_kb 2>/dev/null || true
+    fi
+
+    # 3. ゲーム突入時の安全メモリ確保（初回突入時のみ）
+    cleaned_note="skip"
+    if [ "$mem_clean_on_enter" = "1" ] && [ "$was_active" = "0" ]; then
+        avail_before=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo 2>/dev/null)
+        am kill-all >/dev/null 2>&1 || true
+        echo 2 > /proc/sys/vm/drop_caches 2>/dev/null || true
+        avail_after=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo 2>/dev/null)
+        cleaned_note="avail ${avail_before:-0}->${avail_after:-0}MB"
+    fi
+
+    echo "$pkg" > "$ACTIVE_FILE"
+    chmod 0644 "$ACTIVE_FILE" 2>/dev/null || true
+    log_line "ENTER ($pkg): cpu=$cpu_focus(sysbg=$sysbg_uclamp_max) vm=$vm_io_tune(swap=$game_swappiness) clean=$cleaned_note"
+}
+
+apply_exit() {
+    reason="$1"
+    prev_pkg=$(cat "$ACTIVE_FILE" 2>/dev/null)
+    if [ -f "$BASE_FILE" ]; then
+        b_top_lat="0"
+        b_sysbg="max"
+        b_rest="0-7"
+        b_swap="60"
+        b_stat="10"
+        b_ra="512"
+        while IFS='=' read -r k v; do
+            case "$k" in
+                top_lat) [ -n "$v" ] && b_top_lat="$v" ;;
+                sysbg_max) [ -n "$v" ] && b_sysbg="$v" ;;
+                rest_cpus) [ -n "$v" ] && b_rest="$v" ;;
+                swappiness) [ -n "$v" ] && b_swap="$v" ;;
+                stat_interval) [ -n "$v" ] && b_stat="$v" ;;
+                read_ahead) [ -n "$v" ] && b_ra="$v" ;;
+            esac
+        done < "$BASE_FILE"
+
+        [ -w /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive ] && echo "$b_top_lat" > /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null || true
+        [ -w /dev/cpuctl/system-background/cpu.uclamp.max ] && echo "$b_sysbg" > /dev/cpuctl/system-background/cpu.uclamp.max 2>/dev/null || true
+        [ -w /dev/cpuset/restricted/cpus ] && echo "$b_rest" > /dev/cpuset/restricted/cpus 2>/dev/null || true
+        sysctl -w "vm.swappiness=$b_swap" >/dev/null 2>&1 || true
+        sysctl -w "vm.stat_interval=$b_stat" >/dev/null 2>&1 || true
+        [ -w /sys/block/sda/queue/read_ahead_kb ] && echo "$b_ra" > /sys/block/sda/queue/read_ahead_kb 2>/dev/null || true
+        rm -f "$BASE_FILE"
+    fi
+    rm -f "$ACTIVE_FILE"
+    if [ -n "$prev_pkg" ] || [ "$reason" != "idle" ]; then
+        log_line "EXIT (${prev_pkg:-none}, reason=$reason): restored baseline"
+    fi
+}
+
+sync_auto_games() {
+    tmp="${AUTO_LIST}.tmp"
+    : > "$tmp"
+    # Android GameManagerService 登録パッケージを抽出する
+    dumpsys game 2>/dev/null | sed -n 's/.*\[Name:\([a-zA-Z0-9._-]*\) .*/\1/p' >> "$tmp" 2>/dev/null || true
+    # 管理アプリが書き出した既存の自動検出結果も保持しつつ重複除去する
+    if [ -f "$AUTO_LIST" ]; then
+        cat "$AUTO_LIST" >> "$tmp" 2>/dev/null || true
+    fi
+    # インストール済みパッケージのみ残す
+    pm list packages -3 2>/dev/null | sed 's/^package://' > "${tmp}.inst"
+    if [ -s "${tmp}.inst" ]; then
+        awk 'NR==FNR{inst[$1]=1; next} ($1 in inst){print $1}' "${tmp}.inst" "$tmp" | sort -u > "$AUTO_LIST"
+    else
+        sort -u "$tmp" > "$AUTO_LIST"
+    fi
+    rm -f "$tmp" "${tmp}.inst"
+    chmod 0644 "$AUTO_LIST" 2>/dev/null || true
+    cnt=$(wc -l < "$AUTO_LIST" 2>/dev/null | tr -d ' ')
+    log_line "SYNC_GAMES: ${cnt:-0} detected games"
+}
+
+load_config
+
+case "$CMD" in
+    enter)
+        acquire_lock || exit 1
+        apply_enter "$ARG2"
+        ;;
+    exit)
+        acquire_lock || exit 1
+        apply_exit "$ARG2"
+        ;;
+    sync-games)
+        acquire_lock || exit 1
+        sync_auto_games
+        ;;
+    reload)
+        acquire_lock || exit 1
+        if [ "$enabled" = "0" ]; then
+            apply_exit "disabled"
+        elif [ -f "$ACTIVE_FILE" ]; then
+            cur_pkg=$(cat "$ACTIVE_FILE" 2>/dev/null)
+            # 設定変更を反映するため一度ベースラインへ戻してから再適用（メモリ掃除は再実行しない）
+            if [ -f "$BASE_FILE" ]; then
+                apply_exit "reload"
+            fi
+            mem_clean_on_enter="0"
+            apply_enter "${cur_pkg:-manual}"
+        else
+            log_line "RELOAD: standby (enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness clean=$mem_clean_on_enter)"
+        fi
+        ;;
+    status)
+        active=$(cat "$ACTIVE_FILE" 2>/dev/null)
+        echo "ACTIVE_GAME=${active:-none}"
+        echo "CONFIG: enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness clean=$mem_clean_on_enter"
+        echo "LIVE: top_lat=$(cat /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null) sysbg=$(cat /dev/cpuctl/system-background/cpu.uclamp.max 2>/dev/null) rest=$(cat /dev/cpuset/restricted/cpus 2>/dev/null) swap=$(sysctl -n vm.swappiness 2>/dev/null) stat=$(sysctl -n vm.stat_interval 2>/dev/null) ra=$(cat /sys/block/sda/queue/read_ahead_kb 2>/dev/null)"
+        ;;
+    *)
+        echo "usage: apply.sh {enter <pkg>|exit [reason]|sync-games|reload|status}" >&2
+        exit 2
+        ;;
+esac
