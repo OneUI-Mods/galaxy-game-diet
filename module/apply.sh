@@ -119,18 +119,35 @@ boost_game_threads() {
     pkg="$1"
     [ "$thread_boost" = "1" ] || return 0
     [ -n "$pkg" ] && [ "$pkg" != "manual" ] || return 0
-    main_pid=$(ps -Ao PID,NAME 2>/dev/null | awk -v p="$pkg" '$2==p{print $1; exit}')
-    [ -n "$main_pid" ] && [ -d "/proc/$main_pid/task" ] || return 0
+    target_ni=-4
+    renice_bin="renice"
+    [ -x /system/bin/renice ] && renice_bin="/system/bin/renice"
+    # AppGuard 等が同名プロセスを複数フォークする場合があるため全 PID を走査する
+    pids=$(ps -Ao PID,NAME 2>/dev/null | awk -v p="$pkg" '$2==p{print $1}')
+    [ -n "$pids" ] || return 0
     boosted=0
-    for tdir in "/proc/$main_pid/task"/*; do
-        [ -r "$tdir/comm" ] || continue
-        tid=$(basename "$tdir")
-        tname=$(cat "$tdir/comm" 2>/dev/null)
-        case "$tname" in
-            UnityMain|UnityGfxDeviceW|UnityChoreograp|"Vulkan Submissi"|RenderThread|RHIThread|GameThread|kfg-pacer)
-                renice -n -4 -p "$tid" >/dev/null 2>&1 && boosted=$((boosted + 1))
-                ;;
-        esac
+    for main_pid in $pids; do
+        [ -d "/proc/$main_pid/task" ] || continue
+        for tdir in "/proc/$main_pid/task"/*; do
+            [ -r "$tdir/comm" ] && [ -r "$tdir/stat" ] || continue
+            tname=$(cat "$tdir/comm" 2>/dev/null)
+            case "$tname" in
+                UnityMain|UnityGfxDeviceW|UnityChoreograp|"Vulkan Submissi"|RenderThread|RHIThread|GameThread|kfg-pacer)
+                    tid=${tdir##*/}
+                    # comm 内の空白（例: "Vulkan Submissi"）で列ズレしないよう最後の ")" 以降から nice（17列目）を取得
+                    cur_ni=$(sed 's/.*) //' "$tdir/stat" 2>/dev/null | awk '{print $17}')
+                    case "$cur_ni" in
+                        ''|*[!0-9-]*) continue ;;
+                    esac
+                    # 既に target_ni 以上の優先度（数値が小さい）なら触らず冪等性を保つ
+                    if [ "$cur_ni" -gt "$target_ni" ]; then
+                        # Toybox renice の -n は現在値からの相対増分（POSIX 仕様）
+                        delta=$((target_ni - cur_ni))
+                        "$renice_bin" -n "$delta" -p "$tid" >/dev/null 2>&1 && boosted=$((boosted + 1))
+                    fi
+                    ;;
+            esac
+        done
     done
     echo "$boosted"
 }
