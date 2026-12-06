@@ -47,6 +47,8 @@
     <string name="feat_trim_cached_desc">Clears cached-only background processes (am kill-all) when entering a game while keeping active services, notifications, and IME intact.</string>
     <string name="feat_drop_slab_title">Reclaim Stale Slab Cache on Launch</string>
     <string name="feat_drop_slab_desc">Drops reclaimable kernel dentry/inode Slab caches (drop_caches=2) on game launch without stopping any apps.</string>
+    <string name="feat_thread_boost_title">Prioritize Render &amp; Main Game Threads</string>
+    <string name="feat_thread_boost_desc">Boosts kernel scheduling priority (renice -4) for UnityMain, UnityGfxDeviceW, Vulkan Submission, and RenderThread without touching game binaries.</string>
 
     <string name="section_tuning_title">Profile Tuning</string>
     <string name="section_tuning_desc">Adjust background CPU cap and in-game swappiness applied while gaming.</string>

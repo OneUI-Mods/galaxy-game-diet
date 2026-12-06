@@ -20,6 +20,7 @@ class GameDietConfigTest {
         assertEquals(15, cfg.gameSwappiness)
         assertTrue(cfg.trimCachedOnEnter)
         assertTrue(cfg.dropSlabOnEnter)
+        assertTrue(cfg.threadBoost)
     }
 
     @Test
@@ -34,6 +35,7 @@ class GameDietConfigTest {
             game_swappiness = 10
             trim_cached_on_enter=0
             drop_slab_on_enter=1
+            thread_boost=0
             """.trimIndent()
 
         val cfg = GameDietConfig.parse(raw)
@@ -44,6 +46,7 @@ class GameDietConfigTest {
         assertEquals(10, cfg.gameSwappiness)
         assertFalse(cfg.trimCachedOnEnter)
         assertTrue(cfg.dropSlabOnEnter)
+        assertFalse(cfg.threadBoost)
     }
 
     @Test
@@ -85,6 +88,7 @@ class GameDietConfigTest {
                 gameSwappiness = 20,
                 trimCachedOnEnter = false,
                 dropSlabOnEnter = true,
+                threadBoost = false,
             )
         assertEquals(original, GameDietConfig.parse(original.serialize()))
     }

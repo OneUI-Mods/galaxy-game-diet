@@ -47,6 +47,8 @@
     <string name="feat_trim_cached_desc">ゲーム起動直後にキャッシュ済み背景アプリのみ整理（am kill-all）します。通知・IME・ランチャーは維持されます。</string>
     <string name="feat_drop_slab_title">開始時に不要 Slab を回収</string>
     <string name="feat_drop_slab_desc">アプリを一切落とさず、F2FS の不要な dentry/inode キャッシュ（drop_caches=2）のみを安全に解放します。</string>
+    <string name="feat_thread_boost_title">描画・メインスレッドを優先（Unity / Unreal）</string>
+    <string name="feat_thread_boost_desc">UnityMain・UnityGfxDeviceW・Vulkan Submission・RenderThread 等のカーネル優先度を引き上げ、同一プロセス内の裏スレッドとの競合を抑えます。</string>
 
     <string name="section_tuning_title">プロファイル調整</string>
     <string name="section_tuning_desc">ゲーム実行中だけ適用される裏システム CPU 上限とスワップ抑制の強さを選べます。</string>

@@ -22,6 +22,7 @@ vm_io_tune="1"
 game_swappiness="15"
 trim_cached_on_enter="1"
 drop_slab_on_enter="1"
+thread_boost="1"
 
 load_config() {
     [ -f "$CONF_FILE" ] || return 0
@@ -64,6 +65,9 @@ load_config() {
                 ;;
             drop_slab_on_enter)
                 [ "$v" = "0" ] || [ "$v" = "1" ] && drop_slab_on_enter="$v"
+                ;;
+            thread_boost)
+                [ "$v" = "0" ] || [ "$v" = "1" ] && thread_boost="$v"
                 ;;
         esac
     done < "$CONF_FILE"
@@ -111,6 +115,26 @@ save_baseline_if_needed() {
     chmod 0644 "$BASE_FILE" 2>/dev/null || true
 }
 
+boost_game_threads() {
+    pkg="$1"
+    [ "$thread_boost" = "1" ] || return 0
+    [ -n "$pkg" ] && [ "$pkg" != "manual" ] || return 0
+    main_pid=$(ps -Ao PID,NAME 2>/dev/null | awk -v p="$pkg" '$2==p{print $1; exit}')
+    [ -n "$main_pid" ] && [ -d "/proc/$main_pid/task" ] || return 0
+    boosted=0
+    for tdir in "/proc/$main_pid/task"/*; do
+        [ -r "$tdir/comm" ] || continue
+        tid=$(basename "$tdir")
+        tname=$(cat "$tdir/comm" 2>/dev/null)
+        case "$tname" in
+            UnityMain|UnityGfxDeviceW|UnityChoreograp|"Vulkan Submissi"|RenderThread|RHIThread|GameThread|kfg-pacer)
+                renice -n -4 -p "$tid" >/dev/null 2>&1 && boosted=$((boosted + 1))
+                ;;
+        esac
+    done
+    echo "$boosted"
+}
+
 apply_enter() {
     pkg="$1"
     was_active=0
@@ -142,9 +166,15 @@ apply_enter() {
         cleaned_note="trim=$trim_cached_on_enter,slab=$drop_slab_on_enter(avail ${avail_before:-0}->${avail_after:-0}MB)"
     fi
 
+    # 4. 描画・メインスレッド優先度引き上げ（ゲーム本体無改変・カーネル優先度のみ）
+    tboost_cnt=0
+    if [ "$thread_boost" = "1" ]; then
+        tboost_cnt=$(boost_game_threads "$pkg")
+    fi
+
     echo "$pkg" > "$ACTIVE_FILE"
     chmod 0644 "$ACTIVE_FILE" 2>/dev/null || true
-    log_line "ENTER ($pkg): cpu=$cpu_focus(sysbg=$sysbg_uclamp_max) vm=$vm_io_tune(swap=$game_swappiness) mem=$cleaned_note"
+    log_line "ENTER ($pkg): cpu=$cpu_focus(sysbg=$sysbg_uclamp_max) vm=$vm_io_tune(swap=$game_swappiness) mem=$cleaned_note tboost=${tboost_cnt:-0}"
 }
 
 apply_exit() {
@@ -219,6 +249,9 @@ case "$CMD" in
         acquire_lock || exit 1
         sync_auto_games
         ;;
+    boost-threads)
+        boost_game_threads "$ARG2" >/dev/null 2>&1 || true
+        ;;
     reload)
         acquire_lock || exit 1
         if [ "$enabled" = "0" ]; then
@@ -233,13 +266,13 @@ case "$CMD" in
             drop_slab_on_enter="0"
             apply_enter "${cur_pkg:-manual}"
         else
-            log_line "RELOAD: standby (enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness trim=$trim_cached_on_enter slab=$drop_slab_on_enter)"
+            log_line "RELOAD: standby (enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness trim=$trim_cached_on_enter slab=$drop_slab_on_enter tboost=$thread_boost)"
         fi
         ;;
     status)
         active=$(cat "$ACTIVE_FILE" 2>/dev/null)
         echo "ACTIVE_GAME=${active:-none}"
-        echo "CONFIG: enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness trim=$trim_cached_on_enter slab=$drop_slab_on_enter"
+        echo "CONFIG: enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness trim=$trim_cached_on_enter slab=$drop_slab_on_enter tboost=$thread_boost"
         echo "LIVE: top_lat=$(cat /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 2>/dev/null) sysbg=$(cat /dev/cpuctl/system-background/cpu.uclamp.max 2>/dev/null) rest=$(cat /dev/cpuset/restricted/cpus 2>/dev/null) swap=$(sysctl -n vm.swappiness 2>/dev/null) stat=$(sysctl -n vm.stat_interval 2>/dev/null) ra=$(cat /sys/block/sda/queue/read_ahead_kb 2>/dev/null)"
         ;;
     *)

@@ -36,12 +36,20 @@ is_enabled() {
 }
 
 is_screen_off() {
+    found=0
     for b in /sys/class/backlight/*/brightness; do
         [ -r "$b" ] || continue
-        val=$(cat "$b" 2>/dev/null)
-        [ "$val" = "0" ] && return 0
-        return 1
+        found=1
+        val=$(cat "$b" 2>/dev/null | tr -d ' \t\r\n')
+        case "$val" in
+            ''|*[!0-9]*) ;;
+            *)
+                # 1 つでもバックライトが点灯 (>0) していれば画面オンと判定する
+                [ "$val" -gt 0 ] && return 1
+                ;;
+        esac
     done
+    [ "$found" = "1" ] && return 0
     return 1
 }
 
@@ -82,6 +90,7 @@ detect_top_game() {
 
 miss_count=0
 sync_tick=0
+boost_tick=0
 
 while true; do
     if ! is_enabled; then
@@ -98,6 +107,7 @@ while true; do
             sh "$MODDIR/apply.sh" exit screen-off >/dev/null 2>&1 || true
         fi
         miss_count=0
+        boost_tick=0
         sleep 5
         continue
     fi
@@ -114,9 +124,18 @@ while true; do
         miss_count=0
         cur_active=$(cat "$ACTIVE_FILE" 2>/dev/null)
         if [ "$cur_active" != "$detected" ]; then
+            boost_tick=0
             sh "$MODDIR/apply.sh" enter "$detected" >/dev/null 2>&1 || true
+        else
+            # 起動後に遅れて生成される描画スレッドも拾うため約 16 秒ごとに軽量再適用する
+            boost_tick=$((boost_tick + 1))
+            if [ "$boost_tick" -ge 8 ]; then
+                boost_tick=0
+                sh "$MODDIR/apply.sh" boost-threads "$detected" >/dev/null 2>&1 || true
+            fi
         fi
     else
+        boost_tick=0
         if [ -f "$ACTIVE_FILE" ]; then
             cur_active=$(cat "$ACTIVE_FILE" 2>/dev/null)
             # 手動テストモード（manual）は自動終了せずユーザー操作に委ねる

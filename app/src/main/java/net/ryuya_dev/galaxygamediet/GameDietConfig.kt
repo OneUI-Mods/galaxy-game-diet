@@ -12,6 +12,7 @@ data class GameDietConfig(
     val gameSwappiness: Int = DEFAULT_GAME_SWAPPINESS,
     val trimCachedOnEnter: Boolean = DEFAULT_TRIM_CACHED_ON_ENTER,
     val dropSlabOnEnter: Boolean = DEFAULT_DROP_SLAB_ON_ENTER,
+    val threadBoost: Boolean = DEFAULT_THREAD_BOOST,
 ) {
     /**
      * 不正な値を安全域へ正規化したコピーを返す。
@@ -30,6 +31,7 @@ data class GameDietConfig(
                 },
             trimCachedOnEnter = trimCachedOnEnter,
             dropSlabOnEnter = dropSlabOnEnter,
+            threadBoost = threadBoost,
         )
 
     /**
@@ -46,6 +48,7 @@ data class GameDietConfig(
             append("game_swappiness=").append(safe.gameSwappiness).append('\n')
             append("trim_cached_on_enter=").append(if (safe.trimCachedOnEnter) "1" else "0").append('\n')
             append("drop_slab_on_enter=").append(if (safe.dropSlabOnEnter) "1" else "0").append('\n')
+            append("thread_boost=").append(if (safe.threadBoost) "1" else "0").append('\n')
         }
     }
 
@@ -57,6 +60,7 @@ data class GameDietConfig(
         const val DEFAULT_GAME_SWAPPINESS = 15
         const val DEFAULT_TRIM_CACHED_ON_ENTER = true
         const val DEFAULT_DROP_SLAB_ON_ENTER = true
+        const val DEFAULT_THREAD_BOOST = true
 
         const val MIN_SYSBG_UCLAMP = 15
         const val MAX_SYSBG_UCLAMP = 100
@@ -84,6 +88,7 @@ data class GameDietConfig(
             var gameSwap = DEFAULT_GAME_SWAPPINESS
             var trimCached = DEFAULT_TRIM_CACHED_ON_ENTER
             var dropSlab = DEFAULT_DROP_SLAB_ON_ENTER
+            var threadBoost = DEFAULT_THREAD_BOOST
 
             for (line in rawText.lineSequence()) {
                 val clean = line.substringBefore('#')
@@ -115,6 +120,8 @@ data class GameDietConfig(
                         if (value == "0" || value == "1") trimCached = value == "1"
                     "drop_slab_on_enter" ->
                         if (value == "0" || value == "1") dropSlab = value == "1"
+                    "thread_boost" ->
+                        if (value == "0" || value == "1") threadBoost = value == "1"
                 }
             }
 
@@ -126,6 +133,7 @@ data class GameDietConfig(
                 gameSwappiness = gameSwap,
                 trimCachedOnEnter = trimCached,
                 dropSlabOnEnter = dropSlab,
+                threadBoost = threadBoost,
             ).normalized()
         }
 

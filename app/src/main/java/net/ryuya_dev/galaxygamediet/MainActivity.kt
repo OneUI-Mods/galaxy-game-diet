@@ -71,6 +71,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchVmIo: MaterialSwitch
     private lateinit var switchTrimCached: MaterialSwitch
     private lateinit var switchDropSlab: MaterialSwitch
+    private lateinit var switchThreadBoost: MaterialSwitch
 
     private lateinit var sysbgChipGroup: ChipGroup
     private lateinit var gameSwapChipGroup: ChipGroup
@@ -172,6 +173,8 @@ class MainActivity : AppCompatActivity() {
             addToggleRow(R.string.feat_trim_cached_title, R.string.feat_trim_cached_desc)
         switchDropSlab =
             addToggleRow(R.string.feat_drop_slab_title, R.string.feat_drop_slab_desc)
+        switchThreadBoost =
+            addToggleRow(R.string.feat_thread_boost_title, R.string.feat_thread_boost_desc)
     }
 
     private fun addToggleRow(titleRes: Int, descRes: Int): MaterialSwitch {
@@ -215,6 +218,12 @@ class MainActivity : AppCompatActivity() {
                 return@setOnCheckedChangeListener
             }
             updateConfig(currentConfig.copy(dropSlabOnEnter = isChecked))
+        }
+        switchThreadBoost.setOnCheckedChangeListener { _, isChecked ->
+            if (bindingUi || isChecked == currentConfig.threadBoost) {
+                return@setOnCheckedChangeListener
+            }
+            updateConfig(currentConfig.copy(threadBoost = isChecked))
         }
 
         sysbgChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
@@ -617,6 +626,7 @@ class MainActivity : AppCompatActivity() {
             switchVmIo.isChecked = cfg.vmIoTune
             switchTrimCached.isChecked = cfg.trimCachedOnEnter
             switchDropSlab.isChecked = cfg.dropSlabOnEnter
+            switchThreadBoost.isChecked = cfg.threadBoost
 
             val sysbgId =
                 when (cfg.sysbgUclampMax) {
@@ -650,6 +660,7 @@ class MainActivity : AppCompatActivity() {
         switchVmIo.isEnabled = ready
         switchTrimCached.isEnabled = ready
         switchDropSlab.isEnabled = ready
+        switchThreadBoost.isEnabled = ready
 
         setChipGroupEnabled(sysbgChipGroup, ready)
         setChipGroupEnabled(gameSwapChipGroup, ready)
