@@ -36,6 +36,12 @@ import java.util.concurrent.Executors
  */
 class MainActivity : AppCompatActivity() {
 
+    private companion object {
+        // 画面の再作成時も導入を中断せず、次の状態取得と直列に実行する。
+        val executor = Executors.newSingleThreadExecutor()
+        const val STATE_AUTO_UPDATE_ATTEMPTED = "autoUpdateAttempted"
+    }
+
     private data class InstalledAppEntry(
         val packageName: String,
         val label: String,
@@ -43,7 +49,6 @@ class MainActivity : AppCompatActivity() {
     )
 
     private val repository = GameDietRepository()
-    private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private lateinit var rootView: View
@@ -58,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusTitle: MaterialTextView
     private lateinit var statusMessage: MaterialTextView
     private lateinit var statusProgress: LinearProgressIndicator
+    private lateinit var moduleActionButton: MaterialButton
 
     private lateinit var metricModule: MaterialTextView
     private lateinit var metricActiveGame: MaterialTextView
@@ -89,10 +95,12 @@ class MainActivity : AppCompatActivity() {
     private var lastSnapshot: GameDietRepository.DeviceSnapshot? = null
     private var bindingUi: Boolean = false
     private var busy: Boolean = false
+    private var autoUpdateAttempted: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (isMaterialYouEnabled(this)) DynamicColors.applyToActivityIfAvailable(this)
         super.onCreate(savedInstanceState)
+        autoUpdateAttempted = savedInstanceState?.getBoolean(STATE_AUTO_UPDATE_ATTEMPTED) ?: false
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
@@ -108,9 +116,9 @@ class MainActivity : AppCompatActivity() {
         refreshSnapshot(userTriggered = false)
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        executor.shutdownNow()
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(STATE_AUTO_UPDATE_ATTEMPTED, autoUpdateAttempted)
+        super.onSaveInstanceState(outState)
     }
 
     private fun bindViews() {
@@ -126,6 +134,7 @@ class MainActivity : AppCompatActivity() {
         statusTitle = findViewById(R.id.statusTitle)
         statusMessage = findViewById(R.id.statusMessage)
         statusProgress = findViewById(R.id.statusProgress)
+        moduleActionButton = findViewById(R.id.moduleActionButton)
 
         metricModule = findViewById(R.id.metricModule)
         metricActiveGame = findViewById(R.id.metricActiveGame)
@@ -281,8 +290,41 @@ class MainActivity : AppCompatActivity() {
                 currentConfig = snapshot.config
                 setBusy(isBusy = false)
                 renderSnapshot(snapshot)
-                if (userTriggered && snapshot.hasRoot) {
+                if (!autoUpdateAttempted && moduleAction(snapshot) == BundledModuleAction.UPDATE) {
+                    autoUpdateAttempted = true
+                    runInstallOrUpdateModule(isUpdate = true)
+                } else if (userTriggered && snapshot.hasRoot) {
                     showSnack(getString(R.string.msg_applied))
+                }
+            }
+        }
+    }
+
+    private fun moduleAction(snapshot: GameDietRepository.DeviceSnapshot): BundledModuleAction =
+        determineBundledModuleAction(snapshot, BuildConfig.BUNDLED_MODULE_VERSION_CODE)
+
+    private fun runInstallOrUpdateModule(isUpdate: Boolean) {
+        val previous = lastSnapshot ?: return
+        if (busy) return
+        val version = BuildConfig.BUNDLED_MODULE_VERSION_NAME
+        val progress = if (isUpdate) R.string.status_module_updating else R.string.status_module_installing
+        setBusy(isBusy = true, tempTitle = getString(progress, version), tempMsg = "")
+        moduleActionButton.visibility = View.GONE
+        executor.execute {
+            val result = repository.installBundledModule(applicationContext)
+            // 失敗時は直前の状態を維持し、手動で再試行できるようにする。
+            val snapshot = if (result.isSuccess) repository.loadSnapshot() else previous
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                lastSnapshot = snapshot
+                currentConfig = snapshot.config
+                setBusy(isBusy = false)
+                renderSnapshot(snapshot)
+                if (result.isSuccess) {
+                    val message = if (isUpdate) R.string.msg_module_updated else R.string.msg_module_installed
+                    showSnack(getString(message, version))
+                } else {
+                    showSnack(getString(R.string.msg_failed, result.errorSummary().substringAfterLast('\n')))
                 }
             }
         }
@@ -477,6 +519,7 @@ class MainActivity : AppCompatActivity() {
         tempTitle?.let { statusTitle.text = it }
         tempMsg?.let { statusMessage.text = it }
         refreshButton.isEnabled = !isBusy
+        moduleActionButton.isEnabled = !isBusy
         updateControlsEnabled()
     }
 
@@ -538,6 +581,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val action = moduleAction(snapshot)
+        moduleActionButton.visibility = if (action == BundledModuleAction.NONE) View.GONE else View.VISIBLE
+        if (action != BundledModuleAction.NONE) {
+            val isUpdate = action == BundledModuleAction.UPDATE
+            val label = if (isUpdate) R.string.btn_module_update else R.string.btn_module_install
+            moduleActionButton.text = getString(label, BuildConfig.BUNDLED_MODULE_VERSION_NAME)
+            moduleActionButton.setOnClickListener { runInstallOrUpdateModule(isUpdate) }
+        }
+
         renderMetrics(snapshot)
         renderControls(snapshot)
         gamesSummaryText.text =
@@ -568,7 +620,8 @@ class MainActivity : AppCompatActivity() {
                 !snapshot.moduleInstalled -> getString(R.string.value_not_installed)
                 snapshot.moduleDisabled -> getString(R.string.value_disabled)
                 else -> {
-                    val ver = snapshot.moduleVersion.ifEmpty { "v${BuildConfig.VERSION_NAME}" }
+                    // 更新待ちディレクトリからも即時起動できるため、実際の稼働状態を表示する。
+                    val ver = snapshot.moduleVersion.ifEmpty { unknown }
                     val daemonText =
                         getString(
                             if (snapshot.daemonRunning) R.string.daemon_running

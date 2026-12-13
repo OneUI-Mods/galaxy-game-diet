@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ja">
     <string name="material_you">Material You</string>
     <string name="material_you_description">壁紙の色に合わせたテーマカラーを適用します（オフ時は標準のブルーテーマ）</string>
     <string name="material_you_unavailable">この端末では利用できないため、標準のブルーテーマを使用します</string>

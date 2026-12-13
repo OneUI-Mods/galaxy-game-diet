@@ -4,6 +4,34 @@ plugins {
     id("com.android.application")
 }
 
+val moduleDir = rootProject.file("module")
+val moduleProps = Properties().apply {
+    moduleDir.resolve("module.prop").reader(Charsets.UTF_8).use { load(it) }
+}
+val moduleId = requireNotNull(moduleProps.getProperty("id"))
+val moduleVersion = requireNotNull(moduleProps.getProperty("version"))
+val moduleVersionCode = moduleProps.getProperty("versionCode").toInt()
+require(moduleId.matches(Regex("[a-zA-Z][a-zA-Z0-9._-]*")))
+
+val moduleAssetsDir = layout.buildDirectory.dir("generated/moduleAssets").get().asFile
+val moduleZip = moduleAssetsDir.resolve("module/$moduleId.zip")
+val zipScript = rootProject.file("scripts/build-zip.py")
+val packageModuleAsset = tasks.register<Exec>("packageModuleAsset") {
+    inputs.dir(moduleDir)
+    inputs.file(zipScript)
+    outputs.file(moduleZip)
+    commandLine("python3", zipScript, "--asset-only", moduleZip)
+}
+
+// lint も生成した assets を直接参照するため、依存関係を明示する。
+tasks.matching {
+    (it.name.startsWith("merge") && it.name.endsWith("Assets")) ||
+        (it.name.startsWith("lint") && it.name.contains("Analyze")) ||
+        (it.name.startsWith("generate") && it.name.contains("Lint"))
+}.configureEach {
+    dependsOn(packageModuleAsset)
+}
+
 val signingPropsPath =
     System.getenv("GALAXY_GAME_DIET_SIGNING_PROPS")
         ?: "${System.getProperty("user.home")}/.android/keystores/galaxy-game-diet-signing.properties"
@@ -25,9 +53,14 @@ android {
         applicationId = "net.ryuya_dev.galaxygamediet"
         minSdk = 37
         targetSdk = 37
-        versionCode = 108
-        versionName = "1.0.8"
+        versionCode = 109
+        versionName = "1.0.9"
+        buildConfigField("String", "BUNDLED_MODULE_ID", "\"$moduleId\"")
+        buildConfigField("String", "BUNDLED_MODULE_VERSION_NAME", "\"$moduleVersion\"")
+        buildConfigField("int", "BUNDLED_MODULE_VERSION_CODE", moduleVersionCode.toString())
     }
+
+    sourceSets.getByName("main").assets.directories.add(moduleAssetsDir.path)
 
     androidResources {
         localeFilters += listOf("ja", "en")

@@ -1,5 +1,23 @@
 package net.ryuya_dev.galaxygamediet
 
+import android.content.Context
+import java.io.File
+import java.io.IOException
+
+enum class BundledModuleAction { NONE, INSTALL, UPDATE }
+
+fun determineBundledModuleAction(
+    snapshot: GameDietRepository.DeviceSnapshot,
+    bundledVersionCode: Int,
+): BundledModuleAction =
+    when {
+        !snapshot.hasRoot -> BundledModuleAction.NONE
+        !snapshot.moduleInstalled -> BundledModuleAction.INSTALL
+        !snapshot.moduleDisabled && snapshot.moduleVersionCode < bundledVersionCode ->
+            BundledModuleAction.UPDATE
+        else -> BundledModuleAction.NONE
+    }
+
 /**
  * Galaxy Game Diet の KernelSU モジュール状態・対象ゲーム一覧・ライブ指標を読み書きするリポジトリ。
  */
@@ -31,6 +49,8 @@ class GameDietRepository {
         val includeGames: Set<String>,
         val excludeGames: Set<String>,
         val lastEventLog: String,
+        val moduleVersionCode: Int = 0,
+        val pendingReboot: Boolean = false,
     ) {
         companion object {
             /** Root 未取得時のスナップショットを返す。 */
@@ -75,15 +95,18 @@ class GameDietRepository {
             MOD='$MOD_DIR'
             UPD='$MOD_UPDATE_DIR'
             ACTIVE_DIR=''
-            if [ -f "${'$'}UPD/apply.sh" ]; then ACTIVE_DIR="${'$'}UPD"
-            elif [ -f "${'$'}MOD/apply.sh" ]; then ACTIVE_DIR="${'$'}MOD"
-            elif [ -d "${'$'}UPD" ]; then ACTIVE_DIR="${'$'}UPD"
-            elif [ -d "${'$'}MOD" ]; then ACTIVE_DIR="${'$'}MOD"; fi
+            if [ -d "${'$'}UPD" ]; then
+              ACTIVE_DIR="${'$'}UPD"
+              echo 'MOD_PENDING=1'
+            else
+              if [ -d "${'$'}MOD" ]; then ACTIVE_DIR="${'$'}MOD"; fi
+              echo 'MOD_PENDING=0'
+            fi
             if [ -n "${'$'}ACTIVE_DIR" ]; then echo 'MOD_INSTALLED=1'; else echo 'MOD_INSTALLED=0'; fi
-            if [ -n "${'$'}ACTIVE_DIR" ] && [ -f "${'$'}ACTIVE_DIR/disable" ]; then echo 'MOD_DISABLED=1'; else echo 'MOD_DISABLED=0'; fi
+            if [ -f "${'$'}MOD/disable" ] || [ -f "${'$'}UPD/disable" ]; then echo 'MOD_DISABLED=1'; else echo 'MOD_DISABLED=0'; fi
             if [ -n "${'$'}ACTIVE_DIR" ] && [ -f "${'$'}ACTIVE_DIR/module.prop" ]; then
-              VER=${'$'}(awk -F= '/^version=/{print ${'$'}2; exit}' "${'$'}ACTIVE_DIR/module.prop" 2>/dev/null)
-              echo "MOD_VERSION=${'$'}VER"
+              awk -F= '/^version=/{print "MOD_VERSION=" ${'$'}2}
+                       /^versionCode=/{print "MOD_VERSION_CODE=" ${'$'}2}' "${'$'}ACTIVE_DIR/module.prop" 2>/dev/null
             fi
             DAEMON_UP=0
             if [ -f '$PID_FILE' ]; then
@@ -137,6 +160,106 @@ class GameDietRepository {
         if (!res.isSuccess) return DeviceSnapshot.noRoot()
         return parseSnapshotOutput(res.stdout)
     }
+
+    /** 内蔵 ZIP を管理ツールに渡し、再起動を待たずに新しいスクリプトへ切り替える。 */
+    fun installBundledModule(context: Context): RootShell.Result {
+        val zipName = "${BuildConfig.BUNDLED_MODULE_ID}.zip"
+        val cacheZip = File(context.cacheDir, "module-install/$zipName")
+        return try {
+            cacheZip.parentFile?.mkdirs()
+            context.assets.open("module/$zipName").use { input ->
+                cacheZip.outputStream().use { output -> input.copyTo(output) }
+            }
+            val result = RootShell.run(installScript(cacheZip), 60_000L)
+            // タイムアウトで su が強制終了した場合は終了トラップが動かないことがある。
+            if (result.timedOut) RootShell.run("rm -f '$INSTALL_ZIP'", 5_000L)
+            when (result.stderr.trim().substringAfterLast('\n')) {
+                "GGD_NO_INSTALLER" -> result.copy(stderr = context.getString(R.string.msg_module_no_installer))
+                "GGD_INVALID_MODULE" -> result.copy(stderr = context.getString(R.string.msg_module_invalid))
+                "GGD_DAEMON_FAILED" -> result.copy(stderr = context.getString(R.string.msg_module_daemon_failed))
+                else -> result
+            }
+        } catch (e: IOException) {
+            RootShell.Result(-1, "", e.message ?: zipName, false)
+        } finally {
+            cacheZip.delete()
+        }
+    }
+
+    private fun installScript(cacheZip: File): String =
+        $$"""
+        set -e
+        ZIP='$$INSTALL_ZIP'
+        rm -f "$ZIP"
+        trap 'rm -f "$ZIP"' EXIT
+        (umask 077; set -C; cat '$${cacheZip.absolutePath}' > "$ZIP")
+        chmod 0600 "$ZIP"
+
+        install_module() {
+          for tool in /data/adb/ksud /data/adb/ksu/bin/ksud /data/adb/apd /data/adb/ap/bin/apd; do
+            if [ -x "$tool" ]; then
+              "$tool" module install "$ZIP"
+              return
+            fi
+          done
+          if command -v magisk >/dev/null 2>&1; then
+            magisk --install-module "$ZIP"
+          elif [ -x /data/adb/magisk/magisk ]; then
+            /data/adb/magisk/magisk --install-module "$ZIP"
+          else
+            echo 'GGD_NO_INSTALLER' >&2
+            exit 127
+          fi
+        }
+        install_module
+
+        NEW_DIR='$$MOD_DIR'
+        if [ -d '$$MOD_UPDATE_DIR' ]; then NEW_DIR='$$MOD_UPDATE_DIR'; fi
+        if [ ! -f "$NEW_DIR/apply.sh" ] || [ ! -f "$NEW_DIR/daemon.sh" ] ||
+           ! grep -qx 'versionCode=$${BuildConfig.BUNDLED_MODULE_VERSION_CODE}' "$NEW_DIR/module.prop"; then
+          echo 'GGD_INVALID_MODULE' >&2
+          exit 1
+        fi
+
+        # 古い PID が再利用されていても無関係なプロセスを停止しない。
+        is_old_daemon() {
+          case "$OLD_PID" in ''|0*|1|*[!0-9]*) return 1 ;; esac
+          [ -r "/proc/$OLD_PID/cmdline" ] || return 1
+          {
+            IFS= read -r -d '' cmd && IFS= read -r -d '' script
+          } < "/proc/$OLD_PID/cmdline" 2>/dev/null || return 1
+          case "$cmd" in sh|*/sh) ;; *) return 1 ;; esac
+          [ "$script" = '$$MOD_DIR/daemon.sh' ] || [ "$script" = '$$MOD_UPDATE_DIR/daemon.sh' ]
+        }
+        PID_FILE='$$PID_FILE'
+        OLD_PID=$(cat "$PID_FILE" 2>/dev/null || true)
+        if is_old_daemon; then
+          kill "$OLD_PID" 2>/dev/null || true
+          i=0
+          while [ "$i" -lt 10 ] && kill -0 "$OLD_PID" 2>/dev/null; do
+            sleep 0.1
+            i=$((i + 1))
+          done
+          # 旧版は TERM で PID ファイルだけを削除してループを続けるため、再確認して停止する。
+          if is_old_daemon && ! kill -9 "$OLD_PID" 2>/dev/null && is_old_daemon; then
+            echo 'GGD_DAEMON_FAILED' >&2
+            exit 1
+          fi
+        fi
+        if [ -f "$PID_FILE" ] && [ "$(cat "$PID_FILE")" = "$OLD_PID" ]; then rm -f "$PID_FILE"; fi
+        sh "$NEW_DIR/apply.sh" sync-games >/dev/null 2>&1 || true
+        sh "$NEW_DIR/apply.sh" reload >/dev/null 2>&1 || true
+        nohup sh "$NEW_DIR/daemon.sh" >/dev/null 2>&1 </dev/null &
+        NEW_PID=$!
+        i=0
+        while [ "$i" -lt 10 ] && kill -0 "$NEW_PID" 2>/dev/null; do
+          if [ "$(cat "$PID_FILE" 2>/dev/null)" = "$NEW_PID" ]; then exit 0; fi
+          sleep 0.1
+          i=$((i + 1))
+        done
+        echo 'GGD_DAEMON_FAILED' >&2
+        exit 1
+        """.trimIndent()
 
     /**
      * 設定を保存し、モジュールの reload を実行して即時反映する。
@@ -215,9 +338,10 @@ class GameDietRepository {
     }
 
     companion object {
-        const val MOD_DIR = "/data/adb/modules/galaxy_game_diet"
-        const val MOD_UPDATE_DIR = "/data/adb/modules_update/galaxy_game_diet"
-        const val CONF_DIR = "/data/adb/galaxy_game_diet"
+        private const val INSTALL_ZIP = "/data/local/tmp/ggd_module_install.zip"
+        const val MOD_DIR = "/data/adb/modules/${BuildConfig.BUNDLED_MODULE_ID}"
+        const val MOD_UPDATE_DIR = "/data/adb/modules_update/${BuildConfig.BUNDLED_MODULE_ID}"
+        const val CONF_DIR = "/data/adb/${BuildConfig.BUNDLED_MODULE_ID}"
         const val CONF_FILE = "$CONF_DIR/config.conf"
         const val PID_FILE = "$CONF_DIR/daemon.pid"
         const val ACTIVE_FILE = "$CONF_DIR/active_game"
@@ -295,6 +419,8 @@ class GameDietRepository {
                 moduleInstalled = kv["MOD_INSTALLED"] == "1",
                 moduleDisabled = kv["MOD_DISABLED"] == "1",
                 moduleVersion = kv["MOD_VERSION"].orEmpty(),
+                moduleVersionCode = kv["MOD_VERSION_CODE"]?.toIntOrNull() ?: 0,
+                pendingReboot = kv["MOD_PENDING"] == "1",
                 daemonRunning = kv["DAEMON_UP"] == "1",
                 activeGame = kv["ACTIVE_GAME"].orEmpty(),
                 memAvailableKb = kv["MEM_MemAvailable"]?.toLongOrNull() ?: 0L,

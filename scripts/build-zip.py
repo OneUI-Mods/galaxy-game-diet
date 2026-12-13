@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Galaxy Game Diet の KernelSU モジュール ZIP・署名済み release APK・SHA256SUMS.txt を生成する。"""
 
+from argparse import ArgumentParser
 from hashlib import sha256
 from pathlib import Path
 import shutil
@@ -25,20 +26,14 @@ def read_prop(prop_path: Path, key: str) -> str:
     raise SystemExit(f"missing {key} in {prop_path}")
 
 
-def main() -> None:
-    root = Path(__file__).resolve().parents[1]
-    mod_dir = root / "module"
-    dist_dir = root / "dist"
-    dist_dir.mkdir(exist_ok=True)
-
-    version = read_prop(mod_dir / "module.prop", "version")
-    zip_name = f"galaxy-game-diet-{version}.zip"
-    zip_path = dist_dir / zip_name
-
+def package_module(mod_dir: Path, zip_path: Path) -> None:
+    """配布用と APK 内蔵用の両方で同じ ZIP を生成する。"""
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
     fixed_time = (2026, 12, 6, 0, 0, 0)
 
     def add_bytes(zf: zipfile.ZipFile, arcname: str, data: bytes, mode: int = 0o644) -> None:
         info = zipfile.ZipInfo(arcname, date_time=fixed_time)
+        info.create_system = 3  # ビルド環境にかかわらず UNIX の権限として記録する
         info.compress_type = zipfile.ZIP_DEFLATED
         info.external_attr = (mode & 0xFFFF) << 16
         zf.writestr(info, data)
@@ -52,6 +47,23 @@ def main() -> None:
             rel = path.relative_to(mod_dir).as_posix()
             mode = 0o755 if path.suffix == ".sh" else 0o644
             add_bytes(zf, rel, path.read_bytes(), mode)
+
+
+def main() -> None:
+    parser = ArgumentParser()
+    parser.add_argument("--asset-only", type=Path, help="指定先にモジュール ZIP だけを生成する")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    mod_dir = root / "module"
+    if args.asset_only:
+        package_module(mod_dir, args.asset_only)
+        return
+
+    dist_dir = root / "dist"
+    version = read_prop(mod_dir / "module.prop", "version")
+    zip_name = f"galaxy-game-diet-{version}.zip"
+    zip_path = dist_dir / zip_name
+    package_module(mod_dir, zip_path)
 
     checksum_lines = []
     zip_digest = sha256(zip_path.read_bytes()).hexdigest()

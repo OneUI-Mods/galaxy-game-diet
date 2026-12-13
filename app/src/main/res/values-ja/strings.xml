@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_no_root_msg">ルート管理アプリで Galaxy Game Diet にスーパーユーザー権限を許可してください。</string>
+    <string name="status_no_module_msg">内蔵モジュールを導入すると、すぐにゲームの自動検知を開始できます。</string>
+    <string name="status_disabled_msg">ルート管理アプリで Galaxy Game Diet を有効にしてください。</string>
+    <string name="btn_module_install">内蔵モジュールを導入（%1$s）</string>
+    <string name="btn_module_update">モジュールを更新（%1$s）</string>
+    <string name="status_module_installing">モジュール %1$s を導入中…</string>
+    <string name="status_module_updating">モジュールを %1$s に更新中…</string>
+    <string name="msg_module_installed">モジュール %1$s を導入しました</string>
+    <string name="msg_module_updated">モジュールを %1$s に更新しました</string>
+    <string name="msg_module_no_installer">KernelSU、APatch、Magisk のインストーラが見つかりません。</string>
+    <string name="msg_module_invalid">導入後のモジュールを確認できませんでした。</string>
+    <string name="msg_module_daemon_failed">モジュール導入後にデーモンの起動を確認できませんでした。</string>
+</resources>
