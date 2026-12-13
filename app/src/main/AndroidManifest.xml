@@ -15,6 +15,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GalaxyGameDiet">
 
+        <activity android:name=".LicensesActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
