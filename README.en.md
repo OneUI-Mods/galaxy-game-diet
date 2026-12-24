@@ -4,7 +4,7 @@
 
 Galaxy Game Diet is a root module and manager app for Samsung Galaxy devices running One UI. It tunes CPU, memory, and I/O settings while a target game is in the foreground to reduce thermal throttling and stutter **without modifying the game**. When you leave the game, it automatically restores your saved settings.
 
-- **Latest version** · `v1.0.9`
+- **Latest version** · `v1.0.10`
 - **Supported OS** · Android 17 (API 37) or later (`minSdk 37` / `targetSdk 37`)
 - **Root required** · KernelSU, APatch, or Magisk
 

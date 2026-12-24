@@ -84,7 +84,9 @@ acquire_lock() {
         fi
         sleep 1
     done
-    trap 'rm -rf "$LOCK_DIR"' EXIT INT TERM
+    trap 'rm -rf "$LOCK_DIR"' EXIT
+    # 解放直後に別プロセスが取得したロックを EXIT で再度削除しない。
+    trap 'trap - EXIT; rm -rf "$LOCK_DIR"; exit 143' INT TERM
 }
 
 log_line() {

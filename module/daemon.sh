@@ -26,9 +26,18 @@ printf '%s\n' "$$" > "$PID_FILE"
 chmod 0644 "$PID_FILE" 2>/dev/null || true
 
 cleanup() {
-    rm -f "$PID_FILE" "$STAMP_FILE"
+    # 新しいデーモンが既に起動していれば、その PID とスタンプを残す。
+    cur_pid=""
+    if [ -f "$PID_FILE" ]; then
+        [ -r "$PID_FILE" ] || return 0
+        IFS= read -r cur_pid < "$PID_FILE" 2>/dev/null || true
+    fi
+    if [ -z "$cur_pid" ] || [ "$cur_pid" = "$$" ]; then
+        rm -f "$PID_FILE" "$STAMP_FILE"
+    fi
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'trap - EXIT; cleanup; exit 0' INT TERM
 
 LF='
 '
