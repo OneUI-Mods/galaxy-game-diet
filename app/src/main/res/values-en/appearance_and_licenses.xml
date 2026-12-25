@@ -1,5 +1,4 @@
 <resources>
-    <string name="material_you">Material You</string>
     <string name="material_you_description">Match app colors to your wallpaper (uses default blue theme when off)</string>
     <string name="material_you_unavailable">Not supported on this device; using default blue theme</string>
     <string name="license_summary">This app and its libraries (%1$d)</string>

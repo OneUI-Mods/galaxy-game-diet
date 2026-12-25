@@ -4,7 +4,7 @@
 
 Galaxy Game Diet is a root module and manager app for Samsung Galaxy devices running One UI. It tunes CPU, memory, and I/O settings while a target game is in the foreground to reduce thermal throttling and stutter **without modifying the game**. When you leave the game, it automatically restores your saved settings.
 
-- **Latest version** · `v1.0.11`
+- **Latest version** · `v1.0.12`
 - **Supported OS** · Android 17 (API 37) or later (`minSdk 37` / `targetSdk 37`)
 - **Root required** · KernelSU, APatch, or Magisk
 
@@ -51,7 +51,7 @@ Starting with `v1.0.9`, the signed release APK includes the root module (`galaxy
 
 ## Project structure
 
-- `module/` contains the module shared by KernelSU, APatch, and Magisk (`module.prop`, `customize.sh`, `service.sh`, `daemon.sh`, `apply.sh`, `action.sh`, `uninstall.sh`).
+- `module/` contains the module shared by KernelSU, APatch, and Magisk (`module.prop`, `customize.sh`, `service.sh`, `daemon.sh`, `common.sh`, `apply.sh`, `action.sh`, `uninstall.sh`).
 - `app/` contains the Kotlin Material 3 manager app (`net.ryuya_dev.galaxygamediet`).
 - `scripts/build-zip.py` creates the standalone module ZIP and `SHA256SUMS.txt` in `dist/`. If a signed `app-release.apk` is available, the script copies it there and includes its checksum.
 

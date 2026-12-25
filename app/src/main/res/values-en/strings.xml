@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Galaxy Game Diet</string>
-    <string name="brand">KernelSU Game Optimizer</string>
     <string name="headline">Zero-Touch Game Boost &amp; Diet</string>
     <string name="intro">Automatically focuses CPU thermal headroom, stutter-free VM/I/O, and free RAM only while a game is in the foreground, then restores your baseline cleanly without modifying any game binaries.</string>
 
@@ -24,6 +22,12 @@
     <string name="msg_module_daemon_failed">The module was installed, but the daemon did not start.</string>
     <string name="status_disabled_title">Module Disabled</string>
     <string name="status_disabled_msg">Enable Galaxy Game Diet in your root manager.</string>
+    <string name="status_restore_title">Restore pending</string>
+    <string name="status_restore_msg">Some settings still need to be restored. Tap Restore Baseline to retry.</string>
+    <string name="status_daemon_stopped_title">Daemon stopped</string>
+    <string name="status_daemon_stopped_msg">Automatic detection is unavailable while the daemon is stopped.</string>
+    <string name="btn_daemon_restart">Restart daemon</string>
+    <string name="msg_daemon_restarted">Daemon started</string>
     <string name="status_boost_active_title">Game Boost Active</string>
     <string name="status_boost_active_msg">Target: %1$s (restores automatically on exit)</string>
     <string name="status_standby_title">Auto-Detection Standby</string>
@@ -35,9 +39,6 @@
     <string name="label_active_game">Active Boost Target</string>
     <string name="label_mem_avail">Available RAM / Slab</string>
     <string name="label_gpu_temp">GPU Clock / Temps (GPU / CPU)</string>
-    <string name="label_cgroup">cgroup (top-app lat / sys-bg / restricted)</string>
-    <string name="label_vm_io">VM / I/O (swappiness / stat / ra)</string>
-    <string name="value_unknown">—</string>
     <string name="value_not_installed">Not Installed</string>
     <string name="value_disabled">Disabled</string>
     <string name="value_standby">Standby</string>

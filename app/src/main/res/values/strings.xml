@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ja">
-    <string name="app_name">Galaxy Game Diet</string>
-    <string name="brand">KernelSU Game Optimizer</string>
+    <string name="app_name" translatable="false">Galaxy Game Diet</string>
+    <string name="brand" translatable="false">KernelSU Game Optimizer</string>
     <string name="headline">ゲーム専用軽量化・自動ブースト</string>
     <string name="intro">ゲーム本体を一切改変せず、ゲーム起動中だけ CPU 熱枠集中・スタッター防止 VM/I/O・開始時メモリ確保を自動適用し、終了後に元の設定へ完全復帰します。</string>
 
@@ -24,6 +24,12 @@
     <string name="msg_module_daemon_failed">モジュール導入後にデーモンの起動を確認できませんでした。</string>
     <string name="status_disabled_title">モジュール無効中</string>
     <string name="status_disabled_msg">ルート管理アプリで Galaxy Game Diet を有効にしてください。</string>
+    <string name="status_restore_title">通常設定への復元が未完了です</string>
+    <string name="status_restore_msg">未復元の設定があります。「通常設定へ戻す」で再試行できます。</string>
+    <string name="status_daemon_stopped_title">デーモン停止中</string>
+    <string name="status_daemon_stopped_msg">デーモンが停止しているため、ゲームを自動検知できません。</string>
+    <string name="btn_daemon_restart">デーモンを再起動</string>
+    <string name="msg_daemon_restarted">デーモンを起動しました</string>
     <string name="status_boost_active_title">ゲームブースト稼働中</string>
     <string name="status_boost_active_msg">対象: %1$s（終了後に通常設定へ自動復帰）</string>
     <string name="status_standby_title">自動検知待機中</string>
@@ -35,9 +41,9 @@
     <string name="label_active_game">ブースト対象</string>
     <string name="label_mem_avail">空きメモリ (MemAvailable / Slab)</string>
     <string name="label_gpu_temp">GPU クロック / 温度 (GPU / CPU)</string>
-    <string name="label_cgroup">cgroup (top-app lat / sys-bg / restricted)</string>
-    <string name="label_vm_io">VM / I/O (swappiness / stat / ra)</string>
-    <string name="value_unknown">—</string>
+    <string name="label_cgroup" translatable="false">cgroup (top-app lat / sys-bg / restricted)</string>
+    <string name="label_vm_io" translatable="false">VM / I/O (swappiness / stat / ra)</string>
+    <string name="value_unknown" translatable="false">—</string>
     <string name="value_not_installed">未導入</string>
     <string name="value_disabled">無効</string>
     <string name="value_standby">待機中</string>

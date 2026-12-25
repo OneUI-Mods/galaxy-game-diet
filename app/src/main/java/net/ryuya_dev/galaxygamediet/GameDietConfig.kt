@@ -67,7 +67,6 @@ data class GameDietConfig(
         const val MIN_GAME_SWAPPINESS = 1
         const val MAX_GAME_SWAPPINESS = 60
 
-        private val WHITESPACE_REGEX = Regex("[\\s\\r]+")
         private val SAFE_PACKAGE_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$")
 
         /**
@@ -76,7 +75,7 @@ data class GameDietConfig(
         fun defaults(): GameDietConfig = GameDietConfig()
 
         /**
-         * config.conf のテキスト内容を安全にパースし、不正値は既定値へフォールバックする。
+         * シェルと同じく前後の空白とコメントを除き、キーごとに最後の有効値を採用する。
          */
         fun parse(rawText: String?): GameDietConfig {
             if (rawText.isNullOrEmpty()) return defaults()
@@ -95,8 +94,8 @@ data class GameDietConfig(
                 val eqIdx = clean.indexOf('=')
                 if (eqIdx <= 0) continue
 
-                val key = clean.substring(0, eqIdx).replace(WHITESPACE_REGEX, "")
-                val value = clean.substring(eqIdx + 1).replace(WHITESPACE_REGEX, "")
+                val key = clean.substring(0, eqIdx).trim()
+                val value = clean.substring(eqIdx + 1).trim()
                 if (key.isEmpty() || value.isEmpty()) continue
 
                 when (key) {

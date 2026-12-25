@@ -1,12 +1,8 @@
 package net.ryuya_dev.galaxygamediet
 
 import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -16,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.R as MaterialR
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -27,7 +24,6 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textview.MaterialTextView
 import java.util.Locale
-import java.util.concurrent.Executors
 
 /**
  * Galaxy Game Diet のメイン管理画面。
@@ -37,19 +33,10 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
 
     private companion object {
-        // 画面の再作成時も導入を中断せず、次の状態取得と直列に実行する。
-        val executor = Executors.newSingleThreadExecutor()
         const val STATE_AUTO_UPDATE_ATTEMPTED = "autoUpdateAttempted"
     }
 
-    private data class InstalledAppEntry(
-        val packageName: String,
-        val label: String,
-        val isAndroidGame: Boolean,
-    )
-
-    private val repository = GameDietRepository()
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private lateinit var model: GameDietViewModel
 
     private lateinit var rootView: View
     private lateinit var contentContainer: View
@@ -113,7 +100,9 @@ class MainActivity : AppCompatActivity() {
         appVersionView.text = "v${BuildConfig.VERSION_NAME}"
         buildToggleRows()
         bindInteractions()
-        refreshSnapshot(userTriggered = false)
+        model = ViewModelProvider(this)[GameDietViewModel::class.java]
+        model.state.observe(this, ::showState)
+        if (model.state.value == null) model.refresh()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -207,37 +196,37 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindInteractions() {
-        refreshButton.setOnClickListener { refreshSnapshot(userTriggered = true) }
+        refreshButton.setOnClickListener { model.refresh() }
 
         switchEnabled.setOnCheckedChangeListener { _, isChecked ->
             if (bindingUi || isChecked == currentConfig.enabled) return@setOnCheckedChangeListener
-            updateConfig(currentConfig.copy(enabled = isChecked))
+            model.updateConfig(currentConfig.copy(enabled = isChecked))
         }
         switchCpuFocus.setOnCheckedChangeListener { _, isChecked ->
             if (bindingUi || isChecked == currentConfig.cpuFocus) return@setOnCheckedChangeListener
-            updateConfig(currentConfig.copy(cpuFocus = isChecked))
+            model.updateConfig(currentConfig.copy(cpuFocus = isChecked))
         }
         switchVmIo.setOnCheckedChangeListener { _, isChecked ->
             if (bindingUi || isChecked == currentConfig.vmIoTune) return@setOnCheckedChangeListener
-            updateConfig(currentConfig.copy(vmIoTune = isChecked))
+            model.updateConfig(currentConfig.copy(vmIoTune = isChecked))
         }
         switchTrimCached.setOnCheckedChangeListener { _, isChecked ->
             if (bindingUi || isChecked == currentConfig.trimCachedOnEnter) {
                 return@setOnCheckedChangeListener
             }
-            updateConfig(currentConfig.copy(trimCachedOnEnter = isChecked))
+            model.updateConfig(currentConfig.copy(trimCachedOnEnter = isChecked))
         }
         switchDropSlab.setOnCheckedChangeListener { _, isChecked ->
             if (bindingUi || isChecked == currentConfig.dropSlabOnEnter) {
                 return@setOnCheckedChangeListener
             }
-            updateConfig(currentConfig.copy(dropSlabOnEnter = isChecked))
+            model.updateConfig(currentConfig.copy(dropSlabOnEnter = isChecked))
         }
         switchThreadBoost.setOnCheckedChangeListener { _, isChecked ->
             if (bindingUi || isChecked == currentConfig.threadBoost) {
                 return@setOnCheckedChangeListener
             }
-            updateConfig(currentConfig.copy(threadBoost = isChecked))
+            model.updateConfig(currentConfig.copy(threadBoost = isChecked))
         }
 
         sysbgChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
@@ -251,7 +240,7 @@ class MainActivity : AppCompatActivity() {
                     else -> return@setOnCheckedStateChangeListener
                 }
             if (value != currentConfig.sysbgUclampMax) {
-                updateConfig(currentConfig.copy(sysbgUclampMax = value))
+                model.updateConfig(currentConfig.copy(sysbgUclampMax = value))
             }
         }
 
@@ -265,252 +254,62 @@ class MainActivity : AppCompatActivity() {
                     else -> return@setOnCheckedStateChangeListener
                 }
             if (value != currentConfig.gameSwappiness) {
-                updateConfig(currentConfig.copy(gameSwappiness = value))
+                model.updateConfig(currentConfig.copy(gameSwappiness = value))
             }
         }
 
-        manageGamesButton.setOnClickListener { openManageGamesDialog() }
-        syncGamesButton.setOnClickListener { runSyncGames() }
-        testEnterButton.setOnClickListener { runManualEnter() }
-        testExitButton.setOnClickListener { runManualExit() }
+        manageGamesButton.setOnClickListener { model.prepareEditor() }
+        syncGamesButton.setOnClickListener { model.syncGames() }
+        testEnterButton.setOnClickListener { model.enterManual() }
+        testExitButton.setOnClickListener { model.exitManual() }
     }
 
-    private fun refreshSnapshot(userTriggered: Boolean) {
-        if (busy) return
+    private fun showState(state: GameDietViewModel.ScreenState) {
+        val snapshot = state.snapshot
+        if (snapshot != null) {
+            lastSnapshot = snapshot
+            currentConfig = snapshot.config
+            renderSnapshot(snapshot)
+        }
         setBusy(
-            isBusy = true,
-            tempTitle = getString(R.string.status_loading_title),
-            tempMsg = getString(R.string.status_loading_msg),
+            isBusy = state.busyMessage != null,
+            tempTitle = state.busyTitle?.let { getString(it, BuildConfig.BUNDLED_MODULE_VERSION_NAME) },
+            tempMsg = state.busyMessage?.let { getString(it) },
         )
-        executor.execute {
-            val snapshot = repository.loadSnapshot()
-            mainHandler.post {
-                if (isFinishing || isDestroyed) return@post
-                lastSnapshot = snapshot
-                currentConfig = snapshot.config
-                setBusy(isBusy = false)
-                renderSnapshot(snapshot)
-                if (!autoUpdateAttempted && moduleAction(snapshot) == BundledModuleAction.UPDATE) {
-                    autoUpdateAttempted = true
-                    runInstallOrUpdateModule(isUpdate = true)
-                } else if (userTriggered && snapshot.hasRoot) {
-                    showSnack(getString(R.string.msg_applied))
-                }
-            }
+        if (busy || snapshot == null) return
+        state.message?.let {
+            state.message = null
+            showSnack(it)
+        }
+        state.editor?.let {
+            state.editor = null
+            openManageGamesDialog(it)
+        }
+        if (!autoUpdateAttempted && moduleAction(snapshot) == BundledModuleAction.UPDATE) {
+            autoUpdateAttempted = true
+            model.runModuleAction(BundledModuleAction.UPDATE)
         }
     }
 
     private fun moduleAction(snapshot: GameDietRepository.DeviceSnapshot): BundledModuleAction =
         determineBundledModuleAction(snapshot, BuildConfig.BUNDLED_MODULE_VERSION_CODE)
 
-    private fun runInstallOrUpdateModule(isUpdate: Boolean) {
-        val previous = lastSnapshot ?: return
-        if (busy) return
-        val version = BuildConfig.BUNDLED_MODULE_VERSION_NAME
-        val progress = if (isUpdate) R.string.status_module_updating else R.string.status_module_installing
-        setBusy(isBusy = true, tempTitle = getString(progress, version), tempMsg = "")
-        moduleActionButton.visibility = View.GONE
-        executor.execute {
-            val result = repository.installBundledModule(applicationContext)
-            // 失敗時は直前の状態を維持し、手動で再試行できるようにする。
-            val snapshot = if (result.isSuccess) repository.loadSnapshot() else previous
-            mainHandler.post {
-                if (isFinishing || isDestroyed) return@post
-                lastSnapshot = snapshot
-                currentConfig = snapshot.config
-                setBusy(isBusy = false)
-                renderSnapshot(snapshot)
-                if (result.isSuccess) {
-                    val message = if (isUpdate) R.string.msg_module_updated else R.string.msg_module_installed
-                    showSnack(getString(message, version))
-                } else {
-                    showSnack(getString(R.string.msg_failed, result.errorSummary().substringAfterLast('\n')))
-                }
-            }
+    private fun openManageGamesDialog(editor: GameEditor) {
+        if (editor.apps.isEmpty()) {
+            showSnack(getString(R.string.dialog_no_apps))
+            return
         }
-    }
-
-    private fun updateConfig(updated: GameDietConfig) {
-        if (busy) return
-        setBusy(isBusy = true, tempMsg = getString(R.string.msg_applying))
-        executor.execute {
-            val result = repository.saveAndReload(updated)
-            val snapshot = repository.loadSnapshot()
-            mainHandler.post {
-                if (isFinishing || isDestroyed) return@post
-                lastSnapshot = snapshot
-                currentConfig = snapshot.config
-                setBusy(isBusy = false)
-                renderSnapshot(snapshot)
-                if (result.isSuccess) {
-                    showSnack(getString(R.string.msg_applied))
-                } else {
-                    showSnack(getString(R.string.msg_failed, result.errorSummary()))
-                }
-            }
-        }
-    }
-
-    private fun runSyncGames() {
-        if (busy) return
-        setBusy(isBusy = true, tempMsg = getString(R.string.msg_applying))
-        executor.execute {
-            val detected = queryInstalledUserApps().filter { it.isAndroidGame }.map { it.packageName }
-            val result = repository.syncAutoGames(detected)
-            val snapshot = repository.loadSnapshot()
-            mainHandler.post {
-                if (isFinishing || isDestroyed) return@post
-                lastSnapshot = snapshot
-                currentConfig = snapshot.config
-                setBusy(isBusy = false)
-                renderSnapshot(snapshot)
-                if (result.isSuccess) {
-                    showSnack(getString(R.string.msg_games_synced, snapshot.autoGames.size))
-                } else {
-                    showSnack(getString(R.string.msg_failed, result.errorSummary()))
-                }
-            }
-        }
-    }
-
-    private fun openManageGamesDialog() {
-        val snap = lastSnapshot ?: return
-        if (busy) return
-        setBusy(isBusy = true, tempMsg = getString(R.string.status_loading_msg))
-        executor.execute {
-            val apps = queryInstalledUserApps()
-            val effectiveTargetSet = (snap.autoGames + snap.includeGames) - snap.excludeGames
-            val sorted =
-                apps.sortedWith(
-                    compareByDescending<InstalledAppEntry> { it.packageName in effectiveTargetSet }
-                        .thenByDescending { it.isAndroidGame }
-                        .thenBy { it.label.lowercase(Locale.getDefault()) },
-                )
-            mainHandler.post {
-                if (isFinishing || isDestroyed) return@post
-                setBusy(isBusy = false)
-                renderSnapshot(snap)
-                if (sorted.isEmpty()) {
-                    showSnack(getString(R.string.dialog_no_apps))
-                    return@post
-                }
-                val labels =
-                    sorted
-                        .map { entry ->
-                            val tag = if (entry.isAndroidGame) " [Game]" else ""
-                            "${entry.label}$tag\n${entry.packageName}"
-                        }
-                        .toTypedArray()
-                val checked =
-                    BooleanArray(sorted.size) { idx ->
-                        sorted[idx].packageName in effectiveTargetSet
-                    }
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.dialog_games_title)
-                    .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
-                        checked[which] = isChecked
-                    }
-                    .setNegativeButton(R.string.dialog_cancel, null)
-                    .setPositiveButton(R.string.dialog_save) { _, _ ->
-                        val detectedGames = sorted.filter { it.isAndroidGame }.map { it.packageName }.toSet()
-                        val autoSet = snap.autoGames + detectedGames
-                        val newInclude = LinkedHashSet<String>()
-                        val newExclude = LinkedHashSet<String>()
-                        for (i in sorted.indices) {
-                            val pkg = sorted[i].packageName
-                            if (checked[i]) {
-                                if (pkg !in autoSet) newInclude.add(pkg)
-                            } else {
-                                if (pkg in autoSet) newExclude.add(pkg)
-                            }
-                        }
-                        saveGameLists(detectedGames, newInclude, newExclude)
-                    }
-                    .show()
-            }
-        }
-    }
-
-    private fun saveGameLists(
-        detectedGames: Set<String>,
-        includeGames: Set<String>,
-        excludeGames: Set<String>,
-    ) {
-        if (busy) return
-        setBusy(isBusy = true, tempMsg = getString(R.string.msg_applying))
-        executor.execute {
-            val result = repository.saveGameLists(detectedGames, includeGames, excludeGames)
-            val snapshot = repository.loadSnapshot()
-            mainHandler.post {
-                if (isFinishing || isDestroyed) return@post
-                lastSnapshot = snapshot
-                currentConfig = snapshot.config
-                setBusy(isBusy = false)
-                renderSnapshot(snapshot)
-                if (result.isSuccess) {
-                    showSnack(getString(R.string.msg_games_saved))
-                } else {
-                    showSnack(getString(R.string.msg_failed, result.errorSummary()))
-                }
-            }
-        }
-    }
-
-    private fun runManualEnter() {
-        if (busy) return
-        setBusy(isBusy = true, tempMsg = getString(R.string.msg_applying))
-        executor.execute {
-            val result = repository.enterManualBoost()
-            val snapshot = repository.loadSnapshot()
-            mainHandler.post {
-                if (isFinishing || isDestroyed) return@post
-                lastSnapshot = snapshot
-                currentConfig = snapshot.config
-                setBusy(isBusy = false)
-                renderSnapshot(snapshot)
-                if (result.isSuccess) {
-                    showSnack(getString(R.string.msg_boost_entered))
-                } else {
-                    showSnack(getString(R.string.msg_failed, result.errorSummary()))
-                }
-            }
-        }
-    }
-
-    private fun runManualExit() {
-        if (busy) return
-        setBusy(isBusy = true, tempMsg = getString(R.string.msg_applying))
-        executor.execute {
-            val result = repository.exitToBaseline()
-            val snapshot = repository.loadSnapshot()
-            mainHandler.post {
-                if (isFinishing || isDestroyed) return@post
-                lastSnapshot = snapshot
-                currentConfig = snapshot.config
-                setBusy(isBusy = false)
-                renderSnapshot(snapshot)
-                if (result.isSuccess) {
-                    showSnack(getString(R.string.msg_boost_exited))
-                } else {
-                    showSnack(getString(R.string.msg_failed, result.errorSummary()))
-                }
-            }
-        }
-    }
-
-    private fun queryInstalledUserApps(): List<InstalledAppEntry> {
-        val pm = packageManager
-        val list = pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-        val results = ArrayList<InstalledAppEntry>()
-        for (info in list) {
-            if (info.packageName == packageName) continue
-            val isSystem = (info.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-            val isGame = info.category == ApplicationInfo.CATEGORY_GAME
-            if (isSystem && !isGame) continue
-            val label = pm.getApplicationLabel(info).toString().ifBlank { info.packageName }
-            results.add(InstalledAppEntry(info.packageName, label, isGame))
-        }
-        return results
+        val labels = editor.apps.map { entry ->
+            val tag = if (entry.isAndroidGame) " [Game]" else ""
+            "${entry.label}$tag\n${entry.packageName}"
+        }.toTypedArray()
+        val checked = BooleanArray(editor.apps.size) { editor.apps[it].packageName in editor.selected }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_games_title)
+            .setMultiChoiceItems(labels, checked) { _, which, selected -> checked[which] = selected }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setPositiveButton(R.string.dialog_save) { _, _ -> model.saveGames(editor, checked) }
+            .show()
     }
 
     private fun setBusy(isBusy: Boolean, tempTitle: String? = null, tempMsg: String? = null) {
@@ -552,6 +351,24 @@ class MainActivity : AppCompatActivity() {
                 statusTitle.setText(R.string.status_disabled_title)
                 statusMessage.setText(R.string.status_disabled_msg)
             }
+            snapshot.restorePending -> {
+                applyStatusCardTone(
+                    MaterialR.attr.colorErrorContainer,
+                    MaterialR.attr.colorOnErrorContainer,
+                    R.drawable.ic_error,
+                )
+                statusTitle.setText(R.string.status_restore_title)
+                statusMessage.setText(R.string.status_restore_msg)
+            }
+            !snapshot.daemonRunning -> {
+                applyStatusCardTone(
+                    MaterialR.attr.colorTertiaryContainer,
+                    MaterialR.attr.colorOnTertiaryContainer,
+                    R.drawable.ic_warning,
+                )
+                statusTitle.setText(R.string.status_daemon_stopped_title)
+                statusMessage.setText(R.string.status_daemon_stopped_msg)
+            }
             snapshot.activeGame.isNotEmpty() -> {
                 applyStatusCardTone(
                     MaterialR.attr.colorPrimaryContainer,
@@ -584,10 +401,14 @@ class MainActivity : AppCompatActivity() {
         val action = moduleAction(snapshot)
         moduleActionButton.visibility = if (action == BundledModuleAction.NONE) View.GONE else View.VISIBLE
         if (action != BundledModuleAction.NONE) {
-            val isUpdate = action == BundledModuleAction.UPDATE
-            val label = if (isUpdate) R.string.btn_module_update else R.string.btn_module_install
-            moduleActionButton.text = getString(label, BuildConfig.BUNDLED_MODULE_VERSION_NAME)
-            moduleActionButton.setOnClickListener { runInstallOrUpdateModule(isUpdate) }
+            val version = BuildConfig.BUNDLED_MODULE_VERSION_NAME
+            moduleActionButton.text = when (action) {
+                BundledModuleAction.INSTALL -> getString(R.string.btn_module_install, version)
+                BundledModuleAction.UPDATE -> getString(R.string.btn_module_update, version)
+                BundledModuleAction.RESTART -> getString(R.string.btn_daemon_restart)
+                BundledModuleAction.NONE -> ""
+            }
+            moduleActionButton.setOnClickListener { model.runModuleAction(action) }
         }
 
         renderMetrics(snapshot)
@@ -632,7 +453,9 @@ class MainActivity : AppCompatActivity() {
             }
 
         metricActiveGame.text =
-            snapshot.activeGame.ifEmpty { getString(R.string.value_standby) }
+            snapshot.activeGame.ifEmpty {
+                if (snapshot.daemonRunning) getString(R.string.value_standby) else unknown
+            }
 
         if (snapshot.memAvailableKb > 0L) {
             val availGb = snapshot.memAvailableKb / (1024.0 * 1024.0)
@@ -642,15 +465,11 @@ class MainActivity : AppCompatActivity() {
             metricMemAvail.text = unknown
         }
 
-        val gpuMhz = snapshot.gpuClockHz / 1_000_000L
-        val gpuC = snapshot.gpuTempMilliC / 1000.0
-        val cpuC = snapshot.cpuTempMilliC / 1000.0
+        val clock = snapshot.gpuClockHz?.let { "${it / 1_000_000L} MHz" } ?: unknown
+        fun temperature(value: Int?): String =
+            value?.let { String.format(Locale.US, "%.1f°C", it / 1000.0) } ?: unknown
         metricGpuTemp.text =
-            if (gpuMhz > 0L || snapshot.gpuTempMilliC > 0 || snapshot.cpuTempMilliC > 0) {
-                String.format(Locale.US, "%d MHz / %.1f°C / %.1f°C", gpuMhz, gpuC, cpuC)
-            } else {
-                unknown
-            }
+            "$clock / ${temperature(snapshot.gpuTempMilliC)} / ${temperature(snapshot.cpuTempMilliC)}"
 
         val lat = snapshot.liveTopAppLat.ifEmpty { unknown }
         val sysbg = snapshot.liveSysbgMax.ifEmpty { unknown }
@@ -725,7 +544,7 @@ class MainActivity : AppCompatActivity() {
 
         manageGamesButton.isEnabled = ready
         syncGamesButton.isEnabled = ready
-        testEnterButton.isEnabled = ready
+        testEnterButton.isEnabled = ready && snap?.restorePending != true
         testExitButton.isEnabled = ready
     }
 

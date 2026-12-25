@@ -37,71 +37,84 @@ object RootShell {
             }
     }
 
-    /**
-     * Root 権限が付与されているかを確認する。
-     */
-    fun hasRoot(): Boolean {
-        val result = run("id -u", 5_000L)
-        return result.isSuccess && result.stdout.trim() == "0"
-    }
+    /** 指定した期限内に標準出力と標準エラーの読み取りまで完了させる。 */
+    fun run(command: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): Result =
+        try {
+            collect(ProcessBuilder("su", "-c", command).start(), timeoutMs)
+        } catch (error: IOException) {
+            Result(-1, "", error.message ?: "io error", false)
+        }
 
-    /**
-     * 指定タイムアウトで su コマンドを実行する。
-     */
-    fun run(command: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): Result {
-        var process: Process? = null
-        return try {
-            process = ProcessBuilder("su", "-c", command).start()
-            val outBuf = ByteArrayOutputStream()
-            val errBuf = ByteArrayOutputStream()
-
-            val outThread = Thread({ drainStream(process.inputStream, outBuf) }, "RootShell-stdout")
-            val errThread = Thread({ drainStream(process.errorStream, errBuf) }, "RootShell-stderr")
-            outThread.start()
-            errThread.start()
-
-            val finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
-            if (!finished) {
-                process.destroyForcibly()
-                outThread.join(1_000L)
-                errThread.join(1_000L)
-                Result(
-                    exitCode = -1,
-                    stdout = outBuf.toString(StandardCharsets.UTF_8),
-                    stderr = errBuf.toString(StandardCharsets.UTF_8),
-                    timedOut = true,
-                )
+    internal fun collect(process: Process, timeoutMs: Long): Result {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+        val stdout = StreamReader(process.inputStream, "stdout")
+        val stderr = StreamReader(process.errorStream, "stderr")
+        val readers = listOf(stdout, stderr)
+        var timedOut = false
+        var interrupted = false
+        var failure: String? = null
+        try {
+            readers.forEach { it.start() }
+            process.outputStream.close()
+            if (process.waitFor(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)) {
+                for (reader in readers) {
+                    val remaining = deadline - System.nanoTime()
+                    if (remaining > 0) TimeUnit.NANOSECONDS.timedJoin(reader, remaining)
+                    if (reader.isAlive) timedOut = true
+                }
             } else {
-                outThread.join(2_000L)
-                errThread.join(2_000L)
-                Result(
-                    exitCode = process.exitValue(),
-                    stdout = outBuf.toString(StandardCharsets.UTF_8),
-                    stderr = errBuf.toString(StandardCharsets.UTF_8),
-                    timedOut = false,
-                )
+                timedOut = true
             }
         } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-            process?.destroyForcibly()
-            Result(exitCode = -1, stdout = "", stderr = "interrupted", timedOut = false)
-        } catch (e: IOException) {
-            Result(exitCode = -1, stdout = "", stderr = e.message ?: "io error", timedOut = false)
-        }
-    }
-
-    private fun drainStream(input: InputStream, out: ByteArrayOutputStream) {
-        val buffer = ByteArray(4096)
-        try {
-            input.use { stream ->
-                while (true) {
-                    val count = stream.read(buffer)
-                    if (count == -1) break
-                    out.write(buffer, 0, count)
+            interrupted = true
+        } catch (error: IOException) {
+            failure = error.message ?: "io error"
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
+            for (stream in listOf(process.outputStream, process.inputStream, process.errorStream)) {
+                try {
+                    stream.close()
+                } catch (error: IOException) {
+                    failure = error.message ?: "io error"
                 }
             }
-        } catch (_: IOException) {
-            // プロセス強制終了時のクローズ例外は無視する
+            for (reader in readers) {
+                if (reader.isAlive) {
+                    reader.interrupt()
+                    try {
+                        reader.join(500)
+                    } catch (_: InterruptedException) {
+                        interrupted = true
+                    }
+                }
+            }
+            if (interrupted) Thread.currentThread().interrupt()
         }
+        if (interrupted) return Result(-1, "", "interrupted", false)
+        if (readers.any { it.isAlive || !it.complete } || failure != null || timedOut) {
+            return Result(-1, "", failure ?: "incomplete output", timedOut)
+        }
+        return Result(process.exitValue(), stdout.text(), stderr.text(), false)
+    }
+
+    private class StreamReader(private val input: InputStream, name: String) : Thread("RootShell-$name") {
+        private val buffer = ByteArrayOutputStream()
+        var complete = false
+            private set
+
+        init {
+            isDaemon = true
+        }
+
+        override fun run() {
+            try {
+                input.copyTo(buffer)
+                complete = true
+            } catch (_: IOException) {
+                // 読み取り失敗や期限超過時の切断では、途中までの出力を成功扱いしない。
+            }
+        }
+
+        fun text(): String = buffer.toString(StandardCharsets.UTF_8)
     }
 }

@@ -27,10 +27,10 @@ class GameDietConfigTest {
     fun parse_validConfigAndComments() {
         val raw =
             """
-            # comment
+            # コメント
             enabled = 0
             cpu_focus=1
-            sysbg_uclamp_max = 25 # strict
+            sysbg_uclamp_max = 25 # 厳しめ
             vm_io_tune=0
             game_swappiness = 10
             trim_cached_on_enter=0
@@ -47,6 +47,19 @@ class GameDietConfigTest {
         assertFalse(cfg.trimCachedOnEnter)
         assertTrue(cfg.dropSlabOnEnter)
         assertFalse(cfg.threadBoost)
+    }
+
+    @Test
+    fun parse_usesLastValidValueIncludingUnterminatedLine() {
+        val config = GameDietConfig.parse(
+            "enabled=1\r\nenabled = 0 # 停止\nenabled=2\n" +
+                "sysbg_uclamp_max=50\nsysbg_uclamp_max=1 5\n" +
+                "game_swappiness=9\ngame_swappiness=61\nthread_boost=1\nthread_boost=0",
+        )
+        assertFalse(config.enabled)
+        assertFalse(config.threadBoost)
+        assertEquals("50", config.sysbgUclampMax)
+        assertEquals(9, config.gameSwappiness)
     }
 
     @Test
@@ -98,7 +111,7 @@ class GameDietConfigTest {
         val raw =
             """
             com.hottagames.nte.samsung
-            com.miHoYo.GI.samsung # genshin
+            com.miHoYo.GI.samsung # 原神
             invalid;rm -rf /
             badpkg
             com.sega.pjsekai

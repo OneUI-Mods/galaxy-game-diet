@@ -16,7 +16,7 @@ class ModuleScriptsTest {
 
     @Test
     fun moduleScripts_haveValidShellSyntax() {
-        for (name in listOf("daemon.sh", "apply.sh", "uninstall.sh", "service.sh", "action.sh", "customize.sh")) {
+        for (name in listOf("common.sh", "daemon.sh", "apply.sh", "uninstall.sh", "service.sh", "action.sh", "customize.sh")) {
             runChecked("/bin/sh", "-n", moduleDir.resolve(name).absolutePath)
         }
     }
@@ -57,7 +57,7 @@ class ModuleScriptsTest {
                 : > "$MODDIR/marker"
                 return 0
         """.trimIndent()
-        withScript("apply.sh", "enter", "manual", transform = { source ->
+        withScript("apply.sh", "manual-enter", transform = { source ->
             val entry = "apply_enter() {"
             check(entry in source)
             source.replaceFirst(entry, probe)
@@ -71,37 +71,11 @@ class ModuleScriptsTest {
     }
 
     @Test
-    fun uninstallScript_waitsAndFallsBackToSigkill() {
-        // macOS に /proc はなく、Linux の sh では read -d を使えない場合があるため、処理順を検証する。
-        val source = moduleDir.resolve("uninstall.sh").readText()
-        val steps = $$"""
-            PID_FILE="$CONF_DIR/daemon.pid"
-            STAMP_FILE="$CONF_DIR/.daemon_cache_stamp"
-            ''|0*|1|*[!0-9]*
-            /proc/$1/cmdline
-            read -r -d '' cmd
-            read -r -d '' script
-            sh|*/sh
-            $MODDIR/daemon.sh
-            /data/adb/modules/galaxy_game_diet/daemon.sh
-            /data/adb/modules_update/galaxy_game_diet/daemon.sh
-            read -r pid < "$PID_FILE"
-            if is_daemon_pid "$pid"
-            kill "$pid"
-            while [ "$i" -lt 20 ] && is_daemon_pid "$pid"
-            sleep 0.1 2>/dev/null || sleep 1
-            if is_daemon_pid "$pid"
-            kill -9 "$pid"
-            while [ "$i" -lt 5 ] && is_daemon_pid "$pid"
-            sleep 0.1 2>/dev/null || sleep 1
-            rm -f "$PID_FILE" "$STAMP_FILE"
-            sh "$MODDIR/apply.sh" exit uninstall
-        """.trimIndent()
-        var offset = 0
-        for (step in steps.lines()) {
-            val index = source.indexOf(step, offset)
-            assertTrue("uninstall.sh で「$step」が見つからないか、実行順が違います", index >= 0)
-            offset = index + step.length
+    fun moduleScripts_handleFailuresAndProcessReuse() {
+        val test = moduleDir.absoluteFile.parentFile.resolve("scripts/test-module.sh")
+        withProcess("/bin/sh", test.absolutePath) { process ->
+            assertTrue("シェルテストの期限超過", process.waitFor(45, TimeUnit.SECONDS))
+            assertEquals(0, process.exitValue())
         }
     }
 
@@ -109,8 +83,8 @@ class ModuleScriptsTest {
         withScript("daemon.sh", transform = { it.replace(Regex("""\bsleep \d+"""), "sleep 1") }) { dir, process ->
             val pidFile = dir.resolve("daemon.pid")
             val stampFile = dir.resolve(".daemon_cache_stamp")
-            awaitReady(process) { pidFile.isFile && stampFile.isFile }
-            assertEquals(process.pid().toString(), pidFile.readText().trim())
+            awaitReady(process) { pidFile.isFile && stampFile.isFile && !dir.resolve(".apply.lock").exists() }
+            assertEquals("${process.pid()} 1234", pidFile.readText().trim())
             verify(process, pidFile, stampFile)
         }
     }
@@ -124,10 +98,17 @@ class ModuleScriptsTest {
         val dir = Files.createTempDirectory("galaxy-game-diet-").toFile()
         try {
             val source = moduleDir.resolve(name).readText()
-            val config = "CONF_DIR=\"/data/adb/galaxy_game_diet\""
-            check(config in source)
+            // ホストの /proc や端末の実設定に依存しないようにする。
+            val common = moduleDir.resolve("common.sh").readText()
+                .replace("CONF_DIR=\"/data/adb/galaxy_game_diet\"", "CONF_DIR=\"\$MODDIR\"")
+            dir.resolve("common.sh").writeText(
+                common + "\n" + """
+                    read_stat() { stat_start=1234; stat_nice=0; stat_state=S; }
+                    read_boot_id() { boot_id=abc-123; }
+                """.trimIndent() + "\n",
+            )
             val script = dir.resolve(name)
-            script.writeText(transform(source.replace(config, "CONF_DIR=\"\$MODDIR\"")))
+            script.writeText(transform(source))
             withProcess("/bin/sh", script.absolutePath, *args) { verify(dir, it) }
         } finally {
             dir.deleteRecursively()

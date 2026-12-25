@@ -36,7 +36,7 @@ def package_module(mod_dir: Path, zip_path: Path) -> None:
         info.create_system = 3  # ビルド環境にかかわらず UNIX の権限として記録する
         info.compress_type = zipfile.ZIP_DEFLATED
         info.external_attr = (mode & 0xFFFF) << 16
-        zf.writestr(info, data)
+        zf.writestr(info, data, compresslevel=9)
 
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         add_bytes(zf, "META-INF/com/google/android/update-binary", UPDATE_BINARY.encode("utf-8"), 0o755)
@@ -72,6 +72,11 @@ def main() -> None:
 
     apk_src = root / "app" / "build" / "outputs" / "apk" / "release" / "app-release.apk"
     if apk_src.is_file():
+        module_id = read_prop(mod_dir / "module.prop", "id")
+        asset = f"assets/module/{module_id}.zip"
+        with zipfile.ZipFile(apk_src) as apk:
+            if apk.namelist().count(asset) != 1 or sha256(apk.read(asset)).hexdigest() != zip_digest:
+                raise SystemExit("APK 内蔵のモジュール ZIP と配布 ZIP が一致しません")
         apk_name = f"galaxy-game-diet-{version}-release.apk"
         apk_dst = dist_dir / apk_name
         shutil.copy2(apk_src, apk_dst)

@@ -4,7 +4,7 @@
 
 Galaxy Game Diet は Samsung Galaxy / One UI 向けのルートモジュールと管理アプリです。**ゲーム本体を改変せず**、対象ゲームが前面にある間だけ CPU・メモリ・I/O を調整して、発熱による性能低下やカクつきを抑えます。ゲームを離れると、保存した設定に自動で戻します。
 
-- **最新版** · `v1.0.11`
+- **最新版** · `v1.0.12`
 - **対応 OS** · Android 17（API 37）以降（`minSdk 37` / `targetSdk 37`）
 - **必要な root 環境** · KernelSU / APatch / Magisk のいずれか
 
@@ -51,7 +51,7 @@ Galaxy Game Diet は Samsung Galaxy / One UI 向けのルートモジュール�
 
 ## 構成
 
-- `module/` は KernelSU / APatch / Magisk 共通のモジュールです（`module.prop`、`customize.sh`、`service.sh`、`daemon.sh`、`apply.sh`、`action.sh`、`uninstall.sh`）。
+- `module/` は KernelSU / APatch / Magisk 共通のモジュールです（`module.prop`、`customize.sh`、`service.sh`、`daemon.sh`、`common.sh`、`apply.sh`、`action.sh`、`uninstall.sh`）。
 - `app/` は Kotlin 製の Material 3 管理アプリです（`net.ryuya_dev.galaxygamediet`）。
 - `scripts/build-zip.py` は単体モジュール ZIP と `SHA256SUMS.txt` を `dist/` に生成します。署名済みの `app-release.apk` があれば、同じ場所にコピーしてチェックサムの対象に含めます。
 
