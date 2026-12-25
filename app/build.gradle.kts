@@ -53,8 +53,8 @@ android {
         applicationId = "net.ryuya_dev.galaxygamediet"
         minSdk = 37
         targetSdk = 37
-        versionCode = 110
-        versionName = "1.0.10"
+        versionCode = 111
+        versionName = "1.0.11"
         buildConfigField("String", "BUNDLED_MODULE_ID", "\"$moduleId\"")
         buildConfigField("String", "BUNDLED_MODULE_VERSION_NAME", "\"$moduleVersion\"")
         buildConfigField("int", "BUNDLED_MODULE_VERSION_CODE", moduleVersionCode.toString())

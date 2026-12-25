@@ -4,7 +4,7 @@
 
 Galaxy Game Diet は Samsung Galaxy / One UI 向けのルートモジュールと管理アプリです。**ゲーム本体を改変せず**、対象ゲームが前面にある間だけ CPU・メモリ・I/O を調整して、発熱による性能低下やカクつきを抑えます。ゲームを離れると、保存した設定に自動で戻します。
 
-- **最新版** · `v1.0.10`
+- **最新版** · `v1.0.11`
 - **対応 OS** · Android 17（API 37）以降（`minSdk 37` / `targetSdk 37`）
 - **必要な root 環境** · KernelSU / APatch / Magisk のいずれか
 
