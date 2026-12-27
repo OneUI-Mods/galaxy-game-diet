@@ -2,6 +2,9 @@
 # 設定とゲーム一覧をキャッシュし、通常のポーリングで外部の解析コマンドを使わない。
 MODDIR=${0%/*}
 . "$MODDIR/common.sh" || exit 1
+TOP_APP_PROCS=/dev/cpuctl/top-app/cgroup.procs
+PACKAGES_XML=${PACKAGES_XML:-/data/system/packages.xml}
+targets_stamp=0
 
 cleanup() {
     trap - 0 INT TERM HUP
@@ -46,6 +49,12 @@ load_targets() {
     cached_targets=$targets
 }
 
+clear_top_cache() {
+    cached_top_pids=""
+    cached_top_game=""
+    cached_top_targets_stamp=""
+}
+
 reload_cache_if_needed() {
     presence=""
     changed=0
@@ -68,6 +77,8 @@ reload_cache_if_needed() {
         cached_enabled=$enabled
         cached_thread_boost=$thread_boost
         cache_presence=$presence
+        targets_stamp=$((targets_stamp + 1))
+        clear_top_cache
     fi
     release_lock
     [ -n "$cache_presence" ]
@@ -88,20 +99,44 @@ is_screen_off() {
 
 detect_top_game() {
     DETECTED_GAME=""
-    [ "$cached_targets" != "$LF" ] && [ -r /dev/cpuctl/top-app/cgroup.procs ] || return 1
+    [ "$cached_targets" != "$LF" ] || return 1
+
+    # 順序も含めて全行を保存し、対象一覧と PID 列が同じなら未検出も再利用する。
+    raw_pids=""
     while IFS= read -r pid || [ -n "$pid" ]; do
+        raw_pids="$raw_pids$pid$LF"
+    done < "$TOP_APP_PROCS" || { clear_top_cache; return 1; }
+    if [ "$cached_top_targets_stamp" = "$targets_stamp" ] && [ "$cached_top_pids" = "$raw_pids" ]; then
+        [ -n "$cached_top_game" ] || return 1
+        DETECTED_GAME=$cached_top_game
+        return 0
+    fi
+
+    cached_top_pids=$raw_pids
+    cached_top_targets_stamp=$targets_stamp
+    cached_top_game=""
+    for pid in $raw_pids; do
         is_number "$pid" && read_value "$PROC_DIR/$pid/cmdline" || continue
         # アプリのプロセス名からサービスの接尾辞を除く。
         package=${value%%:*}
         case "$cached_targets" in
-            *"$LF$package$LF"*) DETECTED_GAME=$package; return 0 ;;
+            *"$LF$package$LF"*) cached_top_game=$package; DETECTED_GAME=$package; return 0 ;;
         esac
-    done < /dev/cpuctl/top-app/cgroup.procs
+    done
     return 1
 }
 
 apply_command() {
     sh "$MODDIR/apply.sh" "$@" >/dev/null 2>&1
+}
+
+sync_games_if_needed() {
+    # パッケージ情報を読めない端末では定期同期を続ける。
+    if [ -f "$PACKAGES_XML" ] && [ -r "$PACKAGES_XML" ] && [ -f "$PACKAGES_STAMP" ] &&
+        [ ! "$PACKAGES_XML" -nt "$PACKAGES_STAMP" ]; then
+        return 0
+    fi
+    apply_command sync-games && reload_cache_if_needed
 }
 
 monitor() {
@@ -111,6 +146,7 @@ monitor() {
         BACKLIGHT_PATHS="$BACKLIGHT_PATHS$brightness$LF"
     done
     cache_presence=""
+    previous_active=""
     miss_count=0
     sync_tick=0
     boost_tick=0
@@ -122,6 +158,12 @@ monitor() {
         reload_cache_if_needed || { sleep 2; continue; }
         active=""
         if read_value "$ACTIVE_FILE"; then active=$value; fi
+        if [ "$active" != "$previous_active" ]; then
+            clear_top_cache
+            previous_active=$active
+            miss_count=0
+            boost_tick=0
+        fi
         if [ "$cached_enabled" = 0 ] && [ "$active" != manual ]; then
             if [ -n "$active" ]; then apply_command exit disabled; fi
             sleep 15
@@ -129,9 +171,10 @@ monitor() {
         fi
         if is_screen_off; then
             if [ -n "$active" ]; then apply_command exit screen-off; fi
+            clear_top_cache
             miss_count=0
             boost_tick=0
-            sleep 20
+            sleep 30
             continue
         fi
         if [ "$cached_enabled" = 0 ]; then sleep 3; continue; fi
@@ -142,10 +185,10 @@ monitor() {
             if [ -f "$1" ]; then apply_command reload || { sleep 3; continue; }; fi
         fi
         sync_tick=$((sync_tick + 1))
-        if [ "$sync_tick" -ge 200 ]; then
+        # 通常待機時は約 60 分ごとにパッケージの更新を確認する。
+        if [ "$sync_tick" -ge 720 ]; then
             sync_tick=0
-            apply_command sync-games
-            reload_cache_if_needed || continue
+            sync_games_if_needed || { sleep 2; continue; }
         fi
         if detect_top_game; then
             miss_count=0
@@ -171,7 +214,7 @@ monitor() {
                 fi
                 sleep 2
             else
-                sleep 3
+                sleep 5
             fi
         fi
     done

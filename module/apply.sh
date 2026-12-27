@@ -221,6 +221,8 @@ sync_auto_games() {
     fi
     mv "$AUTO_LIST.tmp" "$AUTO_LIST" || return 1
     rm -f "$candidates" "$installed" "$AUTO_LIST.filtered" "$INCLUDE_LIST.tmp" "$EXCLUDE_LIST.tmp" "$STAMP_FILE" || return 1
+    # 起動時・手動・定期のいずれも、一覧の保存に成功した時刻を記録する。
+    : > "$PACKAGES_STAMP" || return 1
     log_line "SYNC_GAMES: $(wc -l < "$AUTO_LIST")"
 }
 

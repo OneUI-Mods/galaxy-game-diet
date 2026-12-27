@@ -16,9 +16,14 @@ fail() {
 # テスト用コピーに限り、カーネルのファイルと外部コマンドを差し替える。
 sed 's|^CONF_DIR=.*|CONF_DIR="$MODDIR/state"|
      s|^PROC_DIR=.*|PROC_DIR="$MODDIR/proc"|
+     s|^read_value()|read_file_value()|
      s|^read_stat()|read_proc_stat()|' "$module/common.sh" > "$MODDIR/common.sh"
 cat >> "$MODDIR/common.sh" <<'MOCK'
 
+read_value() {
+    case "$1" in "$PROC_DIR"/*/cmdline) cmdline_reads=$((cmdline_reads + 1)) ;; esac
+    read_file_value "$1"
+}
 read_stat() {
     if [ "$1" = "$$" ]; then
         stat_start=1234
@@ -121,6 +126,60 @@ run_apply exit
     cache_presence=""
     reload_cache_if_needed
     [ "$cached_enabled:$cached_thread_boost" = 0:0 ] && [ "$cached_targets" = "${LF}game.one$LF" ] || fail キャッシュ
+
+    # 未検出・検出の両方で、同じ PID 列ならコマンド行を開き直さない。
+    TOP_APP_PROCS="$MODDIR/cgroup.procs"
+    mkdir -p "$PROC_DIR/4244"
+    printf '4244\n4242' > "$TOP_APP_PROCS"
+    printf 'app.home' > "$PROC_DIR/4244/cmdline"
+    printf 'game.new:renderer' > "$PROC_DIR/4242/cmdline"
+    cmdline_reads=0
+    if detect_top_game; then fail 対象外のゲーム; fi
+    reload_cache_if_needed
+    if detect_top_game; then fail 未検出の再利用; fi
+    [ "$cmdline_reads" = 2 ] || fail 未検出時の再読込
+
+    # すでに前面にいるゲームを対象に加えた場合は、同じ PID 列でも再検出する。
+    printf 'game.new\n' > "$INCLUDE_LIST"
+    reload_cache_if_needed
+    detect_top_game && [ "$DETECTED_GAME" = game.new ] || fail 対象追加後の再検出
+    DETECTED_GAME=""
+    detect_top_game && [ "$DETECTED_GAME" = game.new ] || fail 検出結果の再利用
+    [ "$cmdline_reads" = 4 ] || fail 検出時の再読込
+    printf '4244\n' > "$TOP_APP_PROCS"
+    if detect_top_game; then fail 末尾のゲーム終了; fi
+    [ -z "$DETECTED_GAME" ] && [ "$cmdline_reads" = 5 ] || fail PID列変更後の再評価
+)
+
+# 時刻を固定し、同期済み・更新あり・取得失敗・パッケージ情報なしを区別する。
+(
+    PACKAGES_XML="$MODDIR/packages.xml"
+    . "$MODDIR/monitor-functions.sh"
+    calls=0
+    apply_command() {
+        [ "$*" = sync-games ] || fail 同期以外の呼び出し
+        calls=$((calls + 1))
+        run_apply "$@"
+    }
+    touch -t 200001010000 "$PACKAGES_XML"
+    sync_games_if_needed
+    [ "$calls" = 1 ] && [ -f "$PACKAGES_STAMP" ] || fail 初回同期
+    touch -t 200001010000 "$PACKAGES_STAMP"
+    sync_games_if_needed
+    [ "$calls" = 1 ] || fail 未更新時の同期
+    touch -t 200001020000 "$PACKAGES_XML"
+    : > "$MODDIR/fail-pm"
+    if sync_games_if_needed; then fail 同期失敗の見落とし; fi
+    [ "$PACKAGES_XML" -nt "$PACKAGES_STAMP" ] || fail 失敗時の同期時刻更新
+    rm "$MODDIR/fail-pm"
+    sync_games_if_needed
+    [ "$calls" = 3 ] || fail 更新後の再同期
+    sync_games_if_needed
+    [ "$calls" = 3 ] || fail 同期成功後の重複実行
+    rm "$PACKAGES_XML"
+    sync_games_if_needed
+    sync_games_if_needed
+    [ "$calls" = 5 ] || fail パッケージ情報がない場合の定期同期
 )
 
 # 一覧保存中に同期結果が消えず、システムゲームも残る。取得失敗時には置換しない。
@@ -252,6 +311,46 @@ printf 94 > "$swap"
 run_apply recover
 [ ! -f "$ACTIVE_FILE" ] && [ ! -f "$BASE_FILE" ] && [ "$(cat "$swap")" = 94 ] || fail 旧版の前回起動
 
+# 同じ PID のまま画面を復帰させ、続けて適用状態を変えて終了確認まで進める。
+(
+    . "$MODDIR/monitor-functions.sh"
+    GGD_DAEMON="4242 103"
+    printf '%s\n' "$GGD_DAEMON" > "$PID_FILE"
+    TOP_APP_PROCS="$MODDIR/cgroup.procs"
+    printf '4242\n' > "$TOP_APP_PROCS"
+    printf 'app.home' > "$PROC_DIR/4242/cmdline"
+    cached_targets="${LF}game.one$LF"
+    cached_enabled=1
+    cached_thread_boost=1
+    cmdline_reads=0
+    ticks=0
+    waits=""
+    sync_checks=""
+    reload_cache_if_needed() { :; }
+    is_screen_off() { [ "$ticks" = 1 ]; }
+    sync_games_if_needed() { sync_checks="$sync_checks $ticks"; }
+    apply_command() {
+        [ "$*" = 'exit left-game' ] && [ "$ticks" = 4 ] || fail 終了確認のタイミング
+        rm "$ACTIVE_FILE"
+    }
+    sleep() {
+        ticks=$((ticks + 1))
+        waits="$waits $1"
+        case "$ticks" in
+            1) sync_tick=718 ;;
+            3)
+                [ "$cmdline_reads" = 2 ] || fail 画面復帰時の再評価
+                printf game.one > "$ACTIVE_FILE"
+                ;;
+            4) [ "$cmdline_reads" = 3 ] || fail 適用状態変更時の再評価 ;;
+            5) rm "$PID_FILE" ;;
+        esac
+    }
+    monitor
+    [ "$waits" = ' 5 30 5 2 2' ] && [ ! -f "$ACTIVE_FILE" ] || fail 待機間隔と終了確認
+    [ "$sync_checks" = ' 3' ] || fail 点灯中の720回ごとの同期判定
+)
+
 # 監視ループを仮想時間で進め、無効時に定期起動しないことを確認する。
 for enabled_flag in 0 1; do
     (
@@ -269,6 +368,7 @@ for enabled_flag in 0 1; do
             calls=$((calls + 1))
         }
         sleep() {
+            [ "$1" = 2 ] || fail ゲーム中の待機間隔
             ticks=$((ticks + 1))
             if [ "$ticks" -ge 16 ]; then rm -f "$PID_FILE"; fi
         }
