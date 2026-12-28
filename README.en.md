@@ -1,16 +1,15 @@
 # Galaxy Game Diet
 
-[日本語](README.md) · [English](README.en.md)
+[日本語](README.md) · **English** · [한국어](docs/README.ko.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [Русский](docs/README.ru.md) · [Português (Brasil)](docs/README.pt-BR.md) · [Bahasa Indonesia](docs/README.id.md) · [Türkçe](docs/README.tr.md) · [Español](docs/README.es.md)
 
 Galaxy Game Diet is a root module and manager app for Samsung Galaxy devices running One UI. It tunes CPU, memory, and I/O settings while a target game is in the foreground to reduce thermal throttling and stutter **without modifying the game**. When you leave the game, it automatically restores your saved settings.
 
-- **Latest version** · `v1.0.12`
 - **Supported OS** · Android 17 (API 37) or later (`minSdk 37` / `targetSdk 37`)
 - **Root required** · KernelSU, APatch, or Magisk
 
 ## Download and install
 
-Starting with `v1.0.9`, the signed release APK includes the root module (`galaxy_game_diet.zip`) in its assets. The APK is all you need to install Galaxy Game Diet.
+The signed release APK bundles the root module (`galaxy_game_diet.zip`) in its assets, so the APK alone is all you need to install Galaxy Game Diet.
 
 1. Install the signed release APK from [OneUI Mods Manager](https://github.com/OneUI-Mods/OneUIModsManager) or [Releases](https://github.com/OneUI-Mods/galaxy-game-diet/releases).
 2. Open Galaxy Game Diet and grant superuser access in your root manager.
@@ -26,15 +25,15 @@ Starting with `v1.0.9`, the signed release APK includes the root module (`galaxy
 ## Game optimizations
 
 - **Low-overhead game detection and automatic restore**
-  - The daemon identifies the foreground game using `/dev/cpuctl/top-app/cgroup.procs` and `/proc/<pid>/cmdline`. It caches settings and the target game list in memory for zero-fork polling during standby and while the screen is off.
-  - On devices with multiple backlights, the daemon treats the screen as on if any backlight is lit. It polls less often when the screen is off to reduce wakeups.
-  - When you exit a game, return Home, or turn off the screen, the daemon restores the CPU, VM, and I/O settings saved before gameplay, including values set by `Galaxy Memory Diet`.
+  - The daemon identifies the foreground game using `/dev/cpuctl/top-app/cgroup.procs` and `/proc/<pid>/cmdline`. It caches settings, PIDs, and the target game list in memory for zero-fork polling during standby and while the screen is off.
+  - On devices with multiple backlights, the daemon treats the screen as on if any backlight is lit. It scales polling back to 5 seconds when idle and 30 seconds while the screen is off to reduce wakeups, and reloads the game list only when `packages.xml` changes.
+  - When you exit a game, return Home, or turn off the screen, the daemon restores the CPU, VM, I/O, and thread `nice` settings saved before gameplay—including values set by `Galaxy Memory Diet`. Exclusive locking and interrupted-boost recovery keep system state safe.
 - **CPU thermal headroom and lower latency for games**
   - Sets `top-app/cpu.uclamp.latency_sensitive = 1` to prioritize low latency for the foreground app.
   - Sets an upper limit for `system-background/cpu.uclamp.max` (recommended value `35%`).
   - Sets `restricted/cpus = 0-1` to keep restricted tasks off prime cores.
 - **Render and main thread priority boost (`thread_boost`)**
-  - Raises the kernel scheduling priority of key Unity and Unreal threads such as `UnityMain`, `UnityGfxDeviceW`, `Vulkan Submission`, and `RenderThread` without modifying the game. Threads already at or above the target priority of `nice = -4` are left alone, so repeated boosts do not stack.
+  - Raises the kernel scheduling priority of key Unity and Unreal threads such as `UnityMain`, `UnityGfxDeviceW`, `Vulkan Submission`, and `RenderThread` without modifying the game. Threads already at or above the target priority of `nice = -4` are left alone so repeated boosts do not stack, and original `nice` values are restored when gameplay ends.
 - **VM / I/O profile for smoother gameplay**
   - During gameplay, the module lowers `vm.swappiness` (recommended value `15`), sets `vm.stat_interval = 60`, and sets UFS `read_ahead_kb = 128` to reduce stutter caused by `kswapd0`.
 - **Safe memory cleanup at game launch (two independent toggles)**
@@ -43,11 +42,19 @@ Starting with `v1.0.9`, the signed release APK includes the root module (`galaxy
 - **Target game management**
   - The app and module automatically identify games through Android’s `CATEGORY_GAME` or registration with `GameManagerService`. You can manually include or exclude any app in the manager.
 
-## Manager app improvements (`v1.0.6`–`v1.0.8`)
+## Manager app highlights
 
 - **Material 3 and Material You** — The app uses Material 3 throughout. On supported devices, turn on **Material You (Dynamic Color)** to match the theme to your wallpaper. The default blue theme applies when the toggle is off or the device lacks support.
 - **Full-screen license viewer** — The **Open-source licenses** screen lists licenses for the app and its libraries together. You can read and copy the full text of each license.
-- **Smaller release APK** — The release build uses R8 code shrinking and resource shrinking and includes only Japanese and English resources. The Kotlin / AndroidX app contains no native `.so` libraries.
+- **Smaller release APK** — The release build uses R8 code shrinking and resource shrinking and includes only the 10 supported language resources. The Kotlin / AndroidX app contains no native `.so` libraries.
+
+## Supported languages
+
+The manager app UI supports 10 languages:
+
+- 日本語 / English / 한국어 / 简体中文 / 繁體中文 / Русский / Português (Brasil) / Bahasa Indonesia / Türkçe / Español
+
+You can choose a language per app using Android 13+ system settings (**Settings → Apps → Galaxy Game Diet → Language**).
 
 ## Project structure
 
@@ -57,7 +64,7 @@ Starting with `v1.0.9`, the signed release APK includes the root module (`galaxy
 
 ## Build
 
-During the APK build, the Gradle task `packageModuleAsset` automatically generates the bundled ZIP using Python 3. To build a signed APK, set `GALAXY_GAME_DIET_SIGNING_PROPS` to the path of your signing properties file or place the file at `~/.android/keystores/galaxy-game-diet-signing.properties`.
+Requires Android SDK 37.2, Build Tools 37.0.0, JDK 17 or later, and Python 3. During the APK build, the Gradle task `packageModuleAsset` automatically generates the bundled ZIP using Python 3. To build a signed APK, set `GALAXY_GAME_DIET_SIGNING_PROPS` to the path of your signing properties file or place the file at `~/.android/keystores/galaxy-game-diet-signing.properties`.
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleRelease --no-daemon
