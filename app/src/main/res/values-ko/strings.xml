@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline">게임 전용 경량화 및 자동 부스트</string>
+    <string name="intro">게임 바이너리를 전혀 수정하지 않고 게임이 포그라운드에 있을 때만 CPU 발열 여유 집중, 끊김 방지 VM/I/O, 시작 시 메모리 확보를 자동 적용하며 종료 후 기존 설정으로 깔끔하게 복원합니다.</string>
+
+    <string name="status_label">현재 상태</string>
+    <string name="btn_refresh">새로고침</string>
+    <string name="status_loading_title">불러오는 중…</string>
+    <string name="status_loading_msg">Root 권한으로 모듈과 실시간 게임 상태를 읽는 중입니다</string>
+    <string name="status_no_root_title">Root 권한 필요</string>
+    <string name="status_no_root_msg">루트 관리 앱에서 Galaxy Game Diet에 슈퍼유저 권한을 허용하세요.</string>
+    <string name="status_no_module_title">모듈 미설치</string>
+    <string name="status_no_module_msg">내장 모듈을 설치하면 즉시 게임 자동 감지를 시작할 수 있습니다.</string>
+    <string name="btn_module_install">내장 모듈 설치(%1$s)</string>
+    <string name="btn_module_update">모듈 업데이트(%1$s)</string>
+    <string name="status_module_installing">모듈 %1$s 설치 중…</string>
+    <string name="status_module_updating">모듈을 %1$s(으)로 업데이트 중…</string>
+    <string name="msg_module_installed">모듈 %1$s을(를) 설치했습니다</string>
+    <string name="msg_module_updated">모듈을 %1$s(으)로 업데이트했습니다</string>
+    <string name="msg_module_no_installer">KernelSU, APatch 또는 Magisk 설치 프로그램을 찾을 수 없습니다.</string>
+    <string name="msg_module_invalid">설치된 모듈을 확인하지 못했습니다.</string>
+    <string name="msg_module_daemon_failed">모듈은 설치되었지만 데몬 시작을 확인하지 못했습니다.</string>
+    <string name="status_disabled_title">모듈 비활성화됨</string>
+    <string name="status_disabled_msg">루트 관리 앱에서 Galaxy Game Diet를 활성화하세요.</string>
+    <string name="status_restore_title">기본 설정 복원 미완료</string>
+    <string name="status_restore_msg">아직 복원되지 않은 설정이 있습니다. 기본 설정으로 복원을 눌러 다시 시도하세요.</string>
+    <string name="status_daemon_stopped_title">데몬 중지됨</string>
+    <string name="status_daemon_stopped_msg">데몬이 중지되어 있어 게임을 자동 감지할 수 없습니다.</string>
+    <string name="btn_daemon_restart">데몬 재시작</string>
+    <string name="msg_daemon_restarted">데몬이 시작되었습니다</string>
+    <string name="status_boost_active_title">게임 부스트 활성</string>
+    <string name="status_boost_active_msg">대상: %1$s(종료 시 기본 설정으로 자동 복원)</string>
+    <string name="status_standby_title">자동 감지 대기 중</string>
+    <string name="status_standby_msg">대상 게임이 포그라운드로 전환되면 자동으로 최적화가 적용됩니다.</string>
+    <string name="status_paused_title">자동 감지 꺼짐</string>
+    <string name="status_paused_msg">아래 토글에서 자동 게임 감지를 켜면 실행 시 자동 적용됩니다.</string>
+
+    <string name="label_module">모듈 / 데몬</string>
+    <string name="label_active_game">부스트 대상</string>
+    <string name="label_mem_avail">사용 가능 메모리 / Slab</string>
+    <string name="label_gpu_temp">GPU 클럭 / 온도 (GPU / CPU)</string>
+    <string name="value_not_installed">미설치</string>
+    <string name="value_disabled">비활성</string>
+    <string name="value_standby">대기 중</string>
+    <string name="daemon_running">감시 중</string>
+    <string name="daemon_stopped">중지됨</string>
+
+    <string name="section_toggles_title">게임 중 최적화 토글</string>
+    <string name="section_toggles_desc">모든 변경 사항은 게임 종료 시 진입 전 기준 설정(Galaxy Memory Diet 값 포함)으로 자동 복원됩니다.</string>
+    <string name="feat_enabled_title">자동 게임 감지 활성화</string>
+    <string name="feat_enabled_desc">초경량 데몬이 포그라운드 앱을 감시하여 게임 실행 중에만 자동으로 최적화를 적용합니다.</string>
+    <string name="feat_cpu_focus_title">CPU 발열 여유 및 저지연 집중</string>
+    <string name="feat_cpu_focus_desc">top-app에 저지연 우선(latency_sensitive=1)을 적용하고 system-background 상한과 restricted 작업을 소형 코어로 제한해 발열 여유를 게임에 집중합니다.</string>
+    <string name="feat_vm_io_title">끊김 방지 VM / I/O 전환</string>
+    <string name="feat_vm_io_desc">게임 중에만 vm.swappiness를 낮추고 vm.stat_interval을 60초로 늘리며 UFS 미리 읽기를 최적화해 kswapd0로 인한 끊김을 줄입니다.</string>
+    <string name="feat_trim_cached_title">시작 시 캐시된 백그라운드 앱 정리</string>
+    <string name="feat_trim_cached_desc">게임 진입 직후 캐시 전용 백그라운드 프로세스만 정리(am kill-all)합니다. 활성 서비스, 알림, 키보드, 런처는 유지됩니다.</string>
+    <string name="feat_drop_slab_title">시작 시 불필요한 Slab 캐시 회수</string>
+    <string name="feat_drop_slab_desc">앱을 종료하지 않고 회수 가능한 커널 F2FS dentry/inode Slab 캐시(drop_caches=2)만 안전하게 해제합니다.</string>
+    <string name="feat_thread_boost_title">렌더 및 게임 메인 스레드 우선(Unity / Unreal)</string>
+    <string name="feat_thread_boost_desc">게임 바이너리를 건드리지 않고 UnityMain, UnityGfxDeviceW, Vulkan Submission, RenderThread 등의 커널 스케줄링 우선순위(renice -4)를 높여 같은 프로세스 내 백그라운드 스레드와의 경합을 줄입니다.</string>
+
+    <string name="section_tuning_title">프로필 조정</string>
+    <string name="section_tuning_desc">게임 실행 중에만 적용되는 백그라운드 시스템 CPU 상한과 스왑 억제 강도를 조정할 수 있습니다.</string>
+    <string name="label_sysbg_max">system-background CPU 상한(권장: 35%)</string>
+    <string name="sysbg_unlimited">제한 없음</string>
+    <string name="label_game_swappiness">게임 중 vm.swappiness(권장: 15)</string>
+
+    <string name="section_games_title">대상 게임 관리</string>
+    <string name="section_games_desc">기기에 설치된 게임(Android CATEGORY_GAME 및 GameManager 등록 앱)을 자동 인식합니다. 원하는 앱을 수동으로 추가하거나 제외할 수도 있습니다.</string>
+    <string name="games_summary">자동 감지: %1$d개 · 수동 추가: %2$d개 · 제외: %3$d개</string>
+    <string name="btn_manage_games">대상 게임 편집</string>
+    <string name="btn_sync_games">게임 자동 동기화</string>
+    <string name="dialog_games_title">대상 게임 선택</string>
+    <string name="dialog_save">저장</string>
+    <string name="dialog_cancel">취소</string>
+    <string name="dialog_no_apps">사용자 앱을 찾을 수 없습니다.</string>
+
+    <string name="section_log_title">최근 동작 로그</string>
+    <string name="log_empty">아직 동작 로그가 없습니다.</string>
+
+    <string name="btn_test_enter">지금 테스트 적용</string>
+    <string name="btn_test_exit">기본 설정으로 복원</string>
+    <string name="footer_safety_note">게임 바이너리 수정이나 인젝션을 전혀 수행하지 않습니다. 게임 종료 또는 화면 꺼짐 시 기존 값으로 자동 복원됩니다.</string>
+
+    <string name="msg_applying">적용 중…</string>
+    <string name="msg_applied">설정이 반영되었습니다</string>
+    <string name="msg_boost_entered">게임 부스트가 적용되었습니다</string>
+    <string name="msg_boost_exited">기본 설정으로 복원되었습니다</string>
+    <string name="msg_games_synced">대상 게임 목록을 동기화했습니다(%1$d개 감지)</string>
+    <string name="msg_games_saved">대상 게임 설정이 저장되었습니다</string>
+    <string name="msg_failed">작업 실패: %1$s</string>
+</resources>

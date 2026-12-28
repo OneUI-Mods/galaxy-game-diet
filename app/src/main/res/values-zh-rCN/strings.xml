@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline">游戏专用轻量化与自动加速</string>
+    <string name="intro">完全不修改游戏本体，仅在游戏处于前台运行时自动集中 CPU 散热余量、切换防卡顿 VM/I/O 配置并释放启动内存，退出后完整恢复原设置。</string>
+
+    <string name="status_label">当前状态</string>
+    <string name="btn_refresh">刷新</string>
+    <string name="status_loading_title">加载中…</string>
+    <string name="status_loading_msg">正在通过 Root 读取模块与游戏实时状态</string>
+    <string name="status_no_root_title">需要 Root 权限</string>
+    <string name="status_no_root_msg">请在 Root 管理应用中授予 Galaxy Game Diet 超级用户权限。</string>
+    <string name="status_no_module_title">未安装模块</string>
+    <string name="status_no_module_msg">安装内置模块后即可立即开始自动检测游戏。</string>
+    <string name="btn_module_install">安装内置模块（%1$s）</string>
+    <string name="btn_module_update">更新模块（%1$s）</string>
+    <string name="status_module_installing">正在安装模块 %1$s…</string>
+    <string name="status_module_updating">正在将模块更新至 %1$s…</string>
+    <string name="msg_module_installed">已安装模块 %1$s</string>
+    <string name="msg_module_updated">已将模块更新至 %1$s</string>
+    <string name="msg_module_no_installer">未找到 KernelSU、APatch 或 Magisk 安装器。</string>
+    <string name="msg_module_invalid">无法验证已安装的模块。</string>
+    <string name="msg_module_daemon_failed">模块已安装，但未能确认守护进程启动。</string>
+    <string name="status_disabled_title">模块已禁用</string>
+    <string name="status_disabled_msg">请在 Root 管理应用中启用 Galaxy Game Diet。</string>
+    <string name="status_restore_title">尚未完成常规设置恢复</string>
+    <string name="status_restore_msg">存在尚未恢复的设置。点击“恢复常规设置”可重试。</string>
+    <string name="status_daemon_stopped_title">守护进程已停止</string>
+    <string name="status_daemon_stopped_msg">守护进程停止时无法自动检测游戏。</string>
+    <string name="btn_daemon_restart">重启守护进程</string>
+    <string name="msg_daemon_restarted">已启动守护进程</string>
+    <string name="status_boost_active_title">游戏加速运行中</string>
+    <string name="status_boost_active_msg">目标：%1$s（退出后自动恢复常规设置）</string>
+    <string name="status_standby_title">自动检测待机中</string>
+    <string name="status_standby_msg">当目标游戏进入前台时，将自动应用轻量化优化。</string>
+    <string name="status_paused_title">自动检测已关闭</string>
+    <string name="status_paused_msg">可通过下方开关启用自动游戏检测。</string>
+
+    <string name="label_module">模块 / 守护进程</string>
+    <string name="label_active_game">加速目标</string>
+    <string name="label_mem_avail">可用内存 (MemAvailable / Slab)</string>
+    <string name="label_gpu_temp">GPU 频率 / 温度 (GPU / CPU)</string>
+    <string name="value_not_installed">未安装</string>
+    <string name="value_disabled">已禁用</string>
+    <string name="value_standby">待机中</string>
+    <string name="daemon_running">监控中</string>
+    <string name="daemon_stopped">已停止</string>
+
+    <string name="section_toggles_title">游戏时优化开关</string>
+    <string name="section_toggles_desc">所有更改在退出游戏时均会自动恢复为进入前的基线设置（包括 Galaxy Memory Diet 等设置）。</string>
+    <string name="feat_enabled_title">启用自动游戏检测</string>
+    <string name="feat_enabled_desc">超轻量守护进程监控前台应用，仅在游戏运行时自动启用优化。</string>
+    <string name="feat_cpu_focus_title">CPU 散热余量与低延迟集中</string>
+    <string name="feat_cpu_focus_desc">将 top-app 设为低延迟优先（latency_sensitive=1），限制 system-background 上限并将 restricted 任务约束在小核，将散热余量集中给游戏。</string>
+    <string name="feat_vm_io_title">防卡顿 VM / I/O 切换</string>
+    <string name="feat_vm_io_desc">仅在游戏期间降低 vm.swappiness、将 vm.stat_interval 延长至 60 秒并优化 UFS 预读，抑制 kswapd0 引发的掉帧卡顿。</string>
+    <string name="feat_trim_cached_title">启动时清理已缓存后台应用</string>
+    <string name="feat_trim_cached_desc">进入游戏时仅清理纯缓存后台进程（am kill-all），保留活跃服务、通知、输入法和桌面。</string>
+    <string name="feat_drop_slab_title">启动时回收多余 Slab 缓存</string>
+    <string name="feat_drop_slab_desc">不终止任何应用，仅安全释放可回收的内核 F2FS dentry/inode Slab 缓存（drop_caches=2）。</string>
+    <string name="feat_thread_boost_title">优先调度渲染与游戏主线程（Unity / Unreal）</string>
+    <string name="feat_thread_boost_desc">提升 UnityMain、UnityGfxDeviceW、Vulkan Submission、RenderThread 等线程的内核调度优先级（renice -4），减少与同进程后台线程的竞争。</string>
+
+    <string name="section_tuning_title">配置文件调优</string>
+    <string name="section_tuning_desc">可调整仅在游戏运行期间生效的后台系统 CPU 上限与交换抑制强度。</string>
+    <string name="label_sysbg_max">system-background CPU 上限（推荐: 35%）</string>
+    <string name="sysbg_unlimited">无限制</string>
+    <string name="label_game_swappiness">游戏时 vm.swappiness（推荐: 15）</string>
+
+    <string name="section_games_title">目标游戏管理</string>
+    <string name="section_games_desc">自动识别设备中的游戏（Android CATEGORY_GAME 与 GameManager 已注册项），也可手动添加或排除任意应用。</string>
+    <string name="games_summary">自动检测：%1$d 项 · 手动添加：%2$d 项 · 已排除：%3$d 项</string>
+    <string name="btn_manage_games">编辑目标游戏</string>
+    <string name="btn_sync_games">自动同步游戏</string>
+    <string name="dialog_games_title">选择目标游戏</string>
+    <string name="dialog_save">保存</string>
+    <string name="dialog_cancel">取消</string>
+    <string name="dialog_no_apps">未找到用户应用。</string>
+
+    <string name="section_log_title">最近运行日志</string>
+    <string name="log_empty">尚无运行日志。</string>
+
+    <string name="btn_test_enter">立即测试应用</string>
+    <string name="btn_test_exit">恢复常规设置</string>
+    <string name="footer_safety_note">不进行任何游戏二进制修改或注入。退出游戏或熄屏时自动恢复原有设置。</string>
+
+    <string name="msg_applying">正在应用…</string>
+    <string name="msg_applied">已更新设置</string>
+    <string name="msg_boost_entered">已启用游戏加速</string>
+    <string name="msg_boost_exited">已恢复常规设置</string>
+    <string name="msg_games_synced">已同步目标游戏列表（检测到 %1$d 项）</string>
+    <string name="msg_games_saved">已保存目标游戏设置</string>
+    <string name="msg_failed">操作失败：%1$s</string>
+</resources>
