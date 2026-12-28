@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline">Impulso automático y optimización para juegos</string>
+    <string name="intro">Enfoca automáticamente el margen térmico de la CPU, el perfil VM/I/O sin tirones y la RAM libre solo mientras un juego está en primer plano, restaurando tus valores originales al salir sin modificar ningún archivo del juego.</string>
+
+    <string name="status_label">Estado actual</string>
+    <string name="btn_refresh">Actualizar</string>
+    <string name="status_loading_title">Cargando…</string>
+    <string name="status_loading_msg">Leyendo estado del módulo y del modo juego mediante root</string>
+    <string name="status_no_root_title">Se requiere acceso root</string>
+    <string name="status_no_root_msg">Concede permisos de superusuario a Galaxy Game Diet en tu gestor root.</string>
+    <string name="status_no_module_title">Módulo no instalado</string>
+    <string name="status_no_module_msg">Instala el módulo integrado para empezar a detectar juegos de inmediato.</string>
+    <string name="btn_module_install">Instalar módulo integrado (%1$s)</string>
+    <string name="btn_module_update">Actualizar módulo (%1$s)</string>
+    <string name="status_module_installing">Instalando módulo %1$s…</string>
+    <string name="status_module_updating">Actualizando módulo a %1$s…</string>
+    <string name="msg_module_installed">Módulo %1$s instalado</string>
+    <string name="msg_module_updated">Módulo actualizado a %1$s</string>
+    <string name="msg_module_no_installer">No se encontró un instalador de KernelSU, APatch o Magisk.</string>
+    <string name="msg_module_invalid">No se pudo verificar el módulo instalado.</string>
+    <string name="msg_module_daemon_failed">El módulo se instaló, pero el demonio no se inició.</string>
+    <string name="status_disabled_title">Módulo desactivado</string>
+    <string name="status_disabled_msg">Activa Galaxy Game Diet en tu gestor root.</string>
+    <string name="status_restore_title">Restauración pendiente</string>
+    <string name="status_restore_msg">Aún quedan ajustes por restaurar. Toca Restaurar valores base para reintentar.</string>
+    <string name="status_daemon_stopped_title">Demonio detenido</string>
+    <string name="status_daemon_stopped_msg">La detección automática no está disponible mientras el demonio esté detenido.</string>
+    <string name="btn_daemon_restart">Reiniciar demonio</string>
+    <string name="msg_daemon_restarted">Demonio iniciado</string>
+    <string name="status_boost_active_title">Impulso de juego activo</string>
+    <string name="status_boost_active_msg">Objetivo: %1$s (se restaura automáticamente al salir)</string>
+    <string name="status_standby_title">Detección automática en espera</string>
+    <string name="status_standby_msg">Las optimizaciones se activan automáticamente cuando un juego seleccionado pasa a primer plano.</string>
+    <string name="status_paused_title">Detección automática desactivada</string>
+    <string name="status_paused_msg">Activa la detección automática de juegos abajo para aplicarla al iniciar.</string>
+
+    <string name="label_module">Módulo / Demonio</string>
+    <string name="label_active_game">Objetivo de impulso activo</string>
+    <string name="label_mem_avail">RAM disponible / Slab</string>
+    <string name="label_gpu_temp">Frecuencia GPU / Temp. (GPU / CPU)</string>
+    <string name="value_not_installed">No instalado</string>
+    <string name="value_disabled">Desactivado</string>
+    <string name="value_standby">En espera</string>
+    <string name="daemon_running">Supervisando</string>
+    <string name="daemon_stopped">Detenido</string>
+
+    <string name="section_toggles_title">Optimizaciones durante el juego</string>
+    <string name="section_toggles_desc">Todos los cambios vuelven automáticamente a tus valores anteriores (incluidos los de Galaxy Memory Diet) al salir del juego.</string>
+    <string name="feat_enabled_title">Activar detección automática de juegos</string>
+    <string name="feat_enabled_desc">Un demonio ultraligero supervisa la app en primer plano y aplica los ajustes solo mientras juegas.</string>
+    <string name="feat_cpu_focus_title">Enfoque térmico y baja latencia de CPU</string>
+    <string name="feat_cpu_focus_desc">Activa latency_sensitive=1 en top-app, limita uclamp.max de system-background y aísla las tareas restricted en los núcleos pequeños.</string>
+    <string name="feat_vm_io_title">Perfil VM / I/O sin tirones</string>
+    <string name="feat_vm_io_desc">Reduce vm.swappiness, amplía vm.stat_interval a 60 s y ajusta UFS read_ahead_kb a 128 KB durante el juego para evitar tirones de kswapd0.</string>
+    <string name="feat_trim_cached_title">Limpiar apps en caché al iniciar</string>
+    <string name="feat_trim_cached_desc">Limpia solo procesos en segundo plano en caché (am kill-all) al entrar al juego, conservando servicios activos, notificaciones, teclado y lanzador.</string>
+    <string name="feat_drop_slab_title">Liberar caché Slab obsoleto al iniciar</string>
+    <string name="feat_drop_slab_desc">Libera cachés Slab recuperables del kernel (dentry/inode, drop_caches=2) al iniciar el juego sin cerrar ninguna aplicación.</string>
+    <string name="feat_thread_boost_title">Priorizar hilos de render y principales (Unity / Unreal)</string>
+    <string name="feat_thread_boost_desc">Eleva la prioridad de planificación del kernel (renice -4) para UnityMain, UnityGfxDeviceW, Vulkan Submission y RenderThread sin tocar los binarios del juego.</string>
+
+    <string name="section_tuning_title">Ajuste del perfil</string>
+    <string name="section_tuning_desc">Ajusta el límite de CPU en segundo plano y el valor de swappiness aplicados mientras juegas.</string>
+    <string name="label_sysbg_max">Límite de CPU de system-background (Recomendado: 35%)</string>
+    <string name="sysbg_unlimited">Sin límite</string>
+    <string name="label_game_swappiness">vm.swappiness en juego (Recomendado: 15)</string>
+
+    <string name="section_games_title">Juegos objetivo</string>
+    <string name="section_games_desc">Detecta automáticamente los juegos de Android instalados (CATEGORY_GAME y GameManager). También puedes añadir o excluir cualquier app manualmente.</string>
+    <string name="games_summary">Auto: %1$d · Manual: %2$d · Excluidos: %3$d</string>
+    <string name="btn_manage_games">Editar juegos objetivo</string>
+    <string name="btn_sync_games">Sincronizar juegos</string>
+    <string name="dialog_games_title">Seleccionar juegos objetivo</string>
+    <string name="dialog_save">Guardar</string>
+    <string name="dialog_cancel">Cancelar</string>
+    <string name="dialog_no_apps">No se encontraron aplicaciones de usuario.</string>
+
+    <string name="section_log_title">Registro de eventos recientes</string>
+    <string name="log_empty">Aún no hay eventos registrados.</string>
+
+    <string name="btn_test_enter">Probar impulso ahora</string>
+    <string name="btn_test_exit">Restaurar valores base</string>
+    <string name="footer_safety_note">Sin inyección ni modificación de binarios del juego. Restaura automáticamente los valores originales al salir o apagar la pantalla.</string>
+
+    <string name="msg_applying">Aplicando…</string>
+    <string name="msg_applied">Ajustes actualizados</string>
+    <string name="msg_boost_entered">Impulso de juego activado</string>
+    <string name="msg_boost_exited">Valores base restaurados</string>
+    <string name="msg_games_synced">Juegos objetivo sincronizados (%1$d detectados)</string>
+    <string name="msg_games_saved">Juegos objetivo guardados</string>
+    <string name="msg_failed">Error en la acción: %1$s</string>
+</resources>

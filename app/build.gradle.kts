@@ -53,8 +53,8 @@ android {
         applicationId = "net.ryuya_dev.galaxygamediet"
         minSdk = 37
         targetSdk = 37
-        versionCode = 114
-        versionName = "1.0.14"
+        versionCode = 115
+        versionName = "1.0.15"
         require(versionCode == moduleVersionCode && "v$versionName" == moduleVersion) {
             "アプリとモジュールのバージョンが一致していません"
         }
@@ -66,7 +66,7 @@ android {
     sourceSets.getByName("main").assets.directories.add(moduleAssetsDir.path)
 
     androidResources {
-        localeFilters += listOf("ja", "en", "ko", "zh-rCN")
+        localeFilters += listOf("ja", "en", "ko", "zh-rCN", "zh-rTW", "ru", "pt-rBR", "in", "tr", "es")
     }
 
     dependenciesInfo {

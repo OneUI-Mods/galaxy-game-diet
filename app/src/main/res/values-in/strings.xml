@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline">Boost Otomatis &amp; Optimasi Game</string>
+    <string name="intro">Memfokuskan ruang termal CPU, profil VM/I/O bebas patah-patah, dan RAM bebas secara otomatis hanya saat game berada di latar depan, lalu memulihkan pengaturan awal dengan bersih tanpa memodifikasi berkas game.</string>
+
+    <string name="status_label">Status Saat Ini</string>
+    <string name="btn_refresh">Segarkan</string>
+    <string name="status_loading_title">Memuat…</string>
+    <string name="status_loading_msg">Membaca status modul dan game melalui root</string>
+    <string name="status_no_root_title">Akses Root Diperlukan</string>
+    <string name="status_no_root_msg">Berikan izin superuser untuk Galaxy Game Diet di manajer root Anda.</string>
+    <string name="status_no_module_title">Modul Belum Terpasang</string>
+    <string name="status_no_module_msg">Pasang modul bawaan untuk segera memulai deteksi game otomatis.</string>
+    <string name="btn_module_install">Pasang modul bawaan (%1$s)</string>
+    <string name="btn_module_update">Perbarui modul (%1$s)</string>
+    <string name="status_module_installing">Memasang modul %1$s…</string>
+    <string name="status_module_updating">Memperbarui modul ke %1$s…</string>
+    <string name="msg_module_installed">Modul %1$s terpasang</string>
+    <string name="msg_module_updated">Modul diperbarui ke %1$s</string>
+    <string name="msg_module_no_installer">Pemasang KernelSU, APatch, atau Magisk tidak ditemukan.</string>
+    <string name="msg_module_invalid">Tidak dapat memverifikasi modul yang terpasang.</string>
+    <string name="msg_module_daemon_failed">Modul terpasang, tetapi daemon gagal dimulai.</string>
+    <string name="status_disabled_title">Modul Dinonaktifkan</string>
+    <string name="status_disabled_msg">Aktifkan Galaxy Game Diet di manajer root Anda.</string>
+    <string name="status_restore_title">Pemulihan tertunda</string>
+    <string name="status_restore_msg">Beberapa pengaturan belum dipulihkan. Ketuk Pulihkan Bawaan untuk mencoba lagi.</string>
+    <string name="status_daemon_stopped_title">Daemon berhenti</string>
+    <string name="status_daemon_stopped_msg">Deteksi otomatis tidak tersedia saat daemon berhenti.</string>
+    <string name="btn_daemon_restart">Mulai ulang daemon</string>
+    <string name="msg_daemon_restarted">Daemon dimulai</string>
+    <string name="status_boost_active_title">Boost Game Aktif</string>
+    <string name="status_boost_active_msg">Target: %1$s (dipulihkan otomatis saat keluar)</string>
+    <string name="status_standby_title">Siaga Deteksi Otomatis</string>
+    <string name="status_standby_msg">Optimasi aktif secara otomatis saat game target masuk ke latar depan.</string>
+    <string name="status_paused_title">Deteksi Otomatis Nonaktif</string>
+    <string name="status_paused_msg">Aktifkan deteksi game otomatis di bawah agar berjalan saat game dibuka.</string>
+
+    <string name="label_module">Modul / Daemon</string>
+    <string name="label_active_game">Target Boost Aktif</string>
+    <string name="label_mem_avail">RAM Tersedia / Slab</string>
+    <string name="label_gpu_temp">Clock GPU / Suhu (GPU / CPU)</string>
+    <string name="value_not_installed">Belum Terpasang</string>
+    <string name="value_disabled">Nonaktif</string>
+    <string name="value_standby">Siaga</string>
+    <string name="daemon_running">Memantau</string>
+    <string name="daemon_stopped">Berhenti</string>
+
+    <string name="section_toggles_title">Sakelar Optimasi Saat Bermain</string>
+    <string name="section_toggles_desc">Semua perubahan otomatis dikembalikan ke pengaturan awal (termasuk nilai Galaxy Memory Diet) saat keluar dari game.</string>
+    <string name="feat_enabled_title">Aktifkan Deteksi Game Otomatis</string>
+    <string name="feat_enabled_desc">Daemon sangat ringan memantau aplikasi latar depan dan mengaktifkan penyetelan hanya selama bermain game.</string>
+    <string name="feat_cpu_focus_title">Fokus Termal &amp; Latensi Rendah CPU</string>
+    <string name="feat_cpu_focus_desc">Mengatur top-app latency_sensitive=1, membatasi uclamp.max pada system-background, dan mengisolasi tugas restricted ke inti kecil.</string>
+    <string name="feat_vm_io_title">Profil VM / I/O Anti-Stutter</string>
+    <string name="feat_vm_io_desc">Menurunkan vm.swappiness, memperpanjang vm.stat_interval ke 60 dtk, dan menyetel UFS read_ahead_kb ke 128 KB saat bermain untuk meredam tersendatnya kswapd0.</string>
+    <string name="feat_trim_cached_title">Bersihkan Aplikasi Latar Cache Saat Mulai</string>
+    <string name="feat_trim_cached_desc">Hanya membersihkan proses latar berstatus cache (am kill-all) saat masuk game, sambil mempertahankan layanan aktif, notifikasi, keyboard, dan peluncur.</string>
+    <string name="feat_drop_slab_title">Pulihkan Cache Slab Usang Saat Mulai</string>
+    <string name="feat_drop_slab_desc">Membebaskan cache kernel dentry/inode Slab yang dapat dipulihkan (drop_caches=2) saat game dimulai tanpa menutup aplikasi apa pun.</string>
+    <string name="feat_thread_boost_title">Prioritaskan Thread Render &amp; Utama Game (Unity / Unreal)</string>
+    <string name="feat_thread_boost_desc">Meningkatkan prioritas penjadwalan kernel (renice -4) untuk UnityMain, UnityGfxDeviceW, Vulkan Submission, dan RenderThread tanpa menyentuh biner game.</string>
+
+    <string name="section_tuning_title">Penyetelan Profil</string>
+    <string name="section_tuning_desc">Sesuaikan batas CPU latar belakang sistem dan swappiness yang diterapkan saat bermain.</string>
+    <string name="label_sysbg_max">Batas CPU system-background (Disarankan: 35%)</string>
+    <string name="sysbg_unlimited">Tak terbatas</string>
+    <string name="label_game_swappiness">vm.swappiness saat bermain (Disarankan: 15)</string>
+
+    <string name="section_games_title">Game Target</string>
+    <string name="section_games_desc">Mendeteksi game Android yang terpasang secara otomatis (CATEGORY_GAME &amp; GameManager). Anda juga dapat menambah atau mengecualikan aplikasi apa pun.</string>
+    <string name="games_summary">Otomatis: %1$d · Manual: %2$d · Dikecualikan: %3$d</string>
+    <string name="btn_manage_games">Edit Game Target</string>
+    <string name="btn_sync_games">Sinkronkan Game</string>
+    <string name="dialog_games_title">Pilih Game Target</string>
+    <string name="dialog_save">Simpan</string>
+    <string name="dialog_cancel">Batal</string>
+    <string name="dialog_no_apps">Tidak ada aplikasi pengguna yang ditemukan.</string>
+
+    <string name="section_log_title">Log Aktivitas Terbaru</string>
+    <string name="log_empty">Belum ada aktivitas yang tercatat.</string>
+
+    <string name="btn_test_enter">Uji Boost Sekarang</string>
+    <string name="btn_test_exit">Pulihkan Bawaan</string>
+    <string name="footer_safety_note">Tanpa injeksi atau modifikasi biner game. Nilai awal otomatis dipulihkan saat keluar atau layar mati.</string>
+
+    <string name="msg_applying">Menerapkan…</string>
+    <string name="msg_applied">Pengaturan diperbarui</string>
+    <string name="msg_boost_entered">Boost game diaktifkan</string>
+    <string name="msg_boost_exited">Pengaturan awal dipulihkan</string>
+    <string name="msg_games_synced">Game target disinkronkan (%1$d terdeteksi)</string>
+    <string name="msg_games_saved">Game target disimpan</string>
+    <string name="msg_failed">Tindakan gagal: %1$s</string>
+</resources>

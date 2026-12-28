@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline">Автоускорение и оптимизация игр</string>
+    <string name="intro">Автоматически направляет тепловой запас CPU, плавный профиль VM/I/O и свободную память только пока игра на переднем плане, а после выхода полностью восстанавливает исходные параметры без изменения файлов игр.</string>
+
+    <string name="status_label">Текущее состояние</string>
+    <string name="btn_refresh">Обновить</string>
+    <string name="status_loading_title">Загрузка…</string>
+    <string name="status_loading_msg">Чтение состояния модуля и игрового режима через root</string>
+    <string name="status_no_root_title">Требуется root-доступ</string>
+    <string name="status_no_root_msg">Предоставьте Galaxy Game Diet права суперпользователя в менеджере root.</string>
+    <string name="status_no_module_title">Модуль не установлен</string>
+    <string name="status_no_module_msg">Установите встроенный модуль, чтобы сразу начать автоматическое обнаружение игр.</string>
+    <string name="btn_module_install">Установить встроенный модуль (%1$s)</string>
+    <string name="btn_module_update">Обновить модуль (%1$s)</string>
+    <string name="status_module_installing">Установка модуля %1$s…</string>
+    <string name="status_module_updating">Обновление модуля до %1$s…</string>
+    <string name="msg_module_installed">Модуль %1$s установлен</string>
+    <string name="msg_module_updated">Модуль обновлён до %1$s</string>
+    <string name="msg_module_no_installer">Не найден установщик KernelSU, APatch или Magisk.</string>
+    <string name="msg_module_invalid">Не удалось проверить установленный модуль.</string>
+    <string name="msg_module_daemon_failed">Модуль установлен, но демон не запустился.</string>
+    <string name="status_disabled_title">Модуль отключён</string>
+    <string name="status_disabled_msg">Включите Galaxy Game Diet в менеджере root.</string>
+    <string name="status_restore_title">Ожидается восстановление настроек</string>
+    <string name="status_restore_msg">Некоторые параметры ещё не восстановлены. Нажмите «Восстановить исходные» для повтора.</string>
+    <string name="status_daemon_stopped_title">Демон остановлен</string>
+    <string name="status_daemon_stopped_msg">Автообнаружение игр недоступно, пока демон остановлен.</string>
+    <string name="btn_daemon_restart">Перезапустить демон</string>
+    <string name="msg_daemon_restarted">Демон запущен</string>
+    <string name="status_boost_active_title">Игровое ускорение активно</string>
+    <string name="status_boost_active_msg">Цель: %1$s (автовосстановление после выхода)</string>
+    <string name="status_standby_title">Ожидание автообнаружения</string>
+    <string name="status_standby_msg">Оптимизации включатся автоматически, когда целевая игра выйдет на передний план.</string>
+    <string name="status_paused_title">Автообнаружение выключено</string>
+    <string name="status_paused_msg">Включите переключатель ниже для автоматического обнаружения игр.</string>
+
+    <string name="label_module">Модуль / Демон</string>
+    <string name="label_active_game">Активная цель ускорения</string>
+    <string name="label_mem_avail">Свободное ОЗУ (MemAvailable / Slab)</string>
+    <string name="label_gpu_temp">Частота GPU / Темп. (GPU / CPU)</string>
+    <string name="value_not_installed">Не установлен</string>
+    <string name="value_disabled">Отключён</string>
+    <string name="value_standby">Ожидание</string>
+    <string name="daemon_running">Наблюдение</string>
+    <string name="daemon_stopped">Остановлен</string>
+
+    <string name="section_toggles_title">Игровые оптимизации</string>
+    <string name="section_toggles_desc">Все параметры автоматически возвращаются к прежнему состоянию (включая настройки Galaxy Memory Diet) после выхода из игры.</string>
+    <string name="feat_enabled_title">Включить автообнаружение игр</string>
+    <string name="feat_enabled_desc">Лёгкий демон отслеживает активное приложение и применяет оптимизации только во время игры.</string>
+    <string name="feat_cpu_focus_title">Приоритет CPU по нагреву и задержке</string>
+    <string name="feat_cpu_focus_desc">Включает latency_sensitive=1 для top-app, ограничивает uclamp.max для system-background и изолирует restricted-задачи на малые ядра.</string>
+    <string name="feat_vm_io_title">Профиль VM / I/O без микрофризов</string>
+    <string name="feat_vm_io_desc">Во время игры снижает vm.swappiness, увеличивает vm.stat_interval до 60 с и настраивает UFS read_ahead_kb на 128 КБ, уменьшая фризы от kswapd0.</string>
+    <string name="feat_trim_cached_title">Очищать кэшированные фоновые приложения при запуске</string>
+    <string name="feat_trim_cached_desc">Очищает только кэшированные фоновые процессы (am kill-all) при входе в игру, сохраняя сервисы, уведомления, клавиатуру и лаунчер.</string>
+    <string name="feat_drop_slab_title">Очищать лишний кэш Slab при запуске</string>
+    <string name="feat_drop_slab_desc">Безопасно освобождает кэши ядра dentry/inode Slab (drop_caches=2) при старте игры, не закрывая приложения.</string>
+    <string name="feat_thread_boost_title">Приоритет потоков рендера и игры (Unity / Unreal)</string>
+    <string name="feat_thread_boost_desc">Повышает приоритет планировщика (renice -4) для UnityMain, UnityGfxDeviceW, Vulkan Submission и RenderThread без вмешательства в файлы игры.</string>
+
+    <string name="section_tuning_title">Настройка профиля</string>
+    <string name="section_tuning_desc">Задайте ограничение CPU для фоновых системных задач и уровень swappiness во время игры.</string>
+    <string name="label_sysbg_max">Лимит CPU system-background (рекомендуется: 35%)</string>
+    <string name="sysbg_unlimited">Без ограничений</string>
+    <string name="label_game_swappiness">vm.swappiness в игре (рекомендуется: 15)</string>
+
+    <string name="section_games_title">Целевые игры</string>
+    <string name="section_games_desc">Автоматически распознаёт установленные игры Android (CATEGORY_GAME и GameManager). Также можно вручную добавить или исключить любое приложение.</string>
+    <string name="games_summary">Авто: %1$d · Вручную: %2$d · Исключено: %3$d</string>
+    <string name="btn_manage_games">Изменить целевые игры</string>
+    <string name="btn_sync_games">Синхронизировать игры</string>
+    <string name="dialog_games_title">Выбор целевых игр</string>
+    <string name="dialog_save">Сохранить</string>
+    <string name="dialog_cancel">Отмена</string>
+    <string name="dialog_no_apps">Пользовательские приложения не найдены.</string>
+
+    <string name="section_log_title">Журнал последних событий</string>
+    <string name="log_empty">Событий пока нет.</string>
+
+    <string name="btn_test_enter">Тест ускорения сейчас</string>
+    <string name="btn_test_exit">Восстановить исходные</string>
+    <string name="footer_safety_note">Без инъекций и изменения файлов игр. Исходные значения автоматически восстанавливаются при выходе или выключении экрана.</string>
+
+    <string name="msg_applying">Применение…</string>
+    <string name="msg_applied">Настройки обновлены</string>
+    <string name="msg_boost_entered">Игровое ускорение включено</string>
+    <string name="msg_boost_exited">Исходные настройки восстановлены</string>
+    <string name="msg_games_synced">Список игр синхронизирован (найдено: %1$d)</string>
+    <string name="msg_games_saved">Список целевых игр сохранён</string>
+    <string name="msg_failed">Ошибка выполнения: %1$s</string>
+</resources>

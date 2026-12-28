@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline">Otomatik Oyun Hızlandırma ve İyileştirme</string>
+    <string name="intro">Oyun dosyalarına hiç dokunmadan, yalnızca oyun ön plandayken CPU ısıl payını, takılma önleyici VM/I/O profilini ve boş RAM\'i otomatik olarak odaklar; çıkışta tüm ayarları eksiksiz geri yükler.</string>
+
+    <string name="status_label">Mevcut Durum</string>
+    <string name="btn_refresh">Yenile</string>
+    <string name="status_loading_title">Yükleniyor…</string>
+    <string name="status_loading_msg">Modül ve anlık oyun durumu root üzerinden okunuyor</string>
+    <string name="status_no_root_title">Root Erişimi Gerekli</string>
+    <string name="status_no_root_msg">Root yöneticinizde Galaxy Game Diet için süper kullanıcı izni verin.</string>
+    <string name="status_no_module_title">Modül Kurulu Değil</string>
+    <string name="status_no_module_msg">Oyunları hemen otomatik algılamaya başlamak için dahili modülü kurun.</string>
+    <string name="btn_module_install">Dahili modülü kur (%1$s)</string>
+    <string name="btn_module_update">Modülü güncelle (%1$s)</string>
+    <string name="status_module_installing">Modül %1$s kuruluyor…</string>
+    <string name="status_module_updating">Modül %1$s sürümüne güncelleniyor…</string>
+    <string name="msg_module_installed">Modül %1$s kuruldu</string>
+    <string name="msg_module_updated">Modül %1$s sürümüne güncellendi</string>
+    <string name="msg_module_no_installer">KernelSU, APatch veya Magisk yükleyicisi bulunamadı.</string>
+    <string name="msg_module_invalid">Kurulan modül doğrulanamadı.</string>
+    <string name="msg_module_daemon_failed">Modül kuruldu ancak arka plan hizmeti başlatılamadı.</string>
+    <string name="status_disabled_title">Modül Devre Dışı</string>
+    <string name="status_disabled_msg">Root yöneticinizde Galaxy Game Diet\'i etkinleştirin.</string>
+    <string name="status_restore_title">Geri yükleme bekleniyor</string>
+    <string name="status_restore_msg">Henüz geri yüklenmemiş ayarlar var. Tekrar denemek için Normal Ayarlara Dön\'e dokunun.</string>
+    <string name="status_daemon_stopped_title">Arka plan hizmeti durdu</string>
+    <string name="status_daemon_stopped_msg">Hizmet durdurulduğu için otomatik oyun algılama kullanılamıyor.</string>
+    <string name="btn_daemon_restart">Hizmeti yeniden başlat</string>
+    <string name="msg_daemon_restarted">Arka plan hizmeti başlatıldı</string>
+    <string name="status_boost_active_title">Oyun Hızlandırma Etkin</string>
+    <string name="status_boost_active_msg">Hedef: %1$s (çıkışta otomatik geri yüklenir)</string>
+    <string name="status_standby_title">Otomatik Algılama Beklemede</string>
+    <string name="status_standby_msg">Hedef oyun ön plana çıktığında optimizasyonlar otomatik olarak uygulanır.</string>
+    <string name="status_paused_title">Otomatik Algılama Kapalı</string>
+    <string name="status_paused_msg">Oyun açıldığında etkinleşmesi için aşağıdaki otomatik algılama anahtarını açın.</string>
+
+    <string name="label_module">Modül / Hizmet</string>
+    <string name="label_active_game">Etkin Hızlandırma Hedefi</string>
+    <string name="label_mem_avail">Kullanılabilir RAM / Slab</string>
+    <string name="label_gpu_temp">GPU Frekansı / Sıcaklık (GPU / CPU)</string>
+    <string name="value_not_installed">Kurulu Değil</string>
+    <string name="value_disabled">Devre Dışı</string>
+    <string name="value_standby">Beklemede</string>
+    <string name="daemon_running">İzleniyor</string>
+    <string name="daemon_stopped">Durdu</string>
+
+    <string name="section_toggles_title">Oyun İçi Optimizasyon Anahtarları</string>
+    <string name="section_toggles_desc">Oyundan çıkıldığında tüm değişiklikler (Galaxy Memory Diet değerleri dahil) önceki temel ayarlara otomatik döndürülür.</string>
+    <string name="feat_enabled_title">Otomatik Oyun Algılamayı Etkinleştir</string>
+    <string name="feat_enabled_desc">Hafif arka plan hizmeti ön plandaki uygulamayı izler ve optimizasyonları yalnızca oyun sırasında etkinleştirir.</string>
+    <string name="feat_cpu_focus_title">CPU Isıl Pay ve Düşük Gecikme Odağı</string>
+    <string name="feat_cpu_focus_desc">top-app için latency_sensitive=1 ayarlar, system-background uclamp.max sınırını daraltır ve restricted görevleri küçük çekirdeklere izole eder.</string>
+    <string name="feat_vm_io_title">Takılma Önleyici VM / I/O Profili</string>
+    <string name="feat_vm_io_desc">Oyun sırasında vm.swappiness\'ı düşürür, vm.stat_interval\'i 60 sn\'ye uzatır ve UFS read_ahead_kb\'yi 128 KB yaparak kswapd0 kaynaklı takılmaları azaltır.</string>
+    <string name="feat_trim_cached_title">Başlangıçta Önbellekli Arka Plan Uygulamalarını Temizle</string>
+    <string name="feat_trim_cached_desc">Oyuna girerken yalnızca önbellekteki arka plan işlemlerini (am kill-all) temizler; etkin hizmetleri, bildirimleri, klavyeyi ve başlatıcıyı korur.</string>
+    <string name="feat_drop_slab_title">Başlangıçta Gereksiz Slab Önbelleğini Temizle</string>
+    <string name="feat_drop_slab_desc">Hiçbir uygulamayı kapatmadan oyun başlangıcında geri kazanılabilir çekirdek dentry/inode Slab önbelleklerini (drop_caches=2) güvenle serbest bırakır.</string>
+    <string name="feat_thread_boost_title">Çizim ve Ana Oyun İş Parçacıklarını Önceliklendir (Unity / Unreal)</string>
+    <string name="feat_thread_boost_desc">Oyun ikililerine dokunmadan UnityMain, UnityGfxDeviceW, Vulkan Submission ve RenderThread için çekirdek zamanlama önceliğini (renice -4) yükseltir.</string>
+
+    <string name="section_tuning_title">Profil İnce Ayarı</string>
+    <string name="section_tuning_desc">Yalnızca oyun oynarken uygulanan arka plan CPU sınırını ve swappiness değerini seçin.</string>
+    <string name="label_sysbg_max">system-background CPU sınırı (Önerilen: 35%)</string>
+    <string name="sysbg_unlimited">Sınırsız</string>
+    <string name="label_game_swappiness">Oyun içi vm.swappiness (Önerilen: 15)</string>
+
+    <string name="section_games_title">Hedef Oyunlar</string>
+    <string name="section_games_desc">Yüklü Android oyunlarını (CATEGORY_GAME ve GameManager) otomatik algılar. Herhangi bir uygulamayı elle ekleyebilir veya hariç tutabilirsiniz.</string>
+    <string name="games_summary">Otomatik: %1$d · Elle: %2$d · Hariç: %3$d</string>
+    <string name="btn_manage_games">Hedef Oyunları Düzenle</string>
+    <string name="btn_sync_games">Oyunları Eşitle</string>
+    <string name="dialog_games_title">Hedef Oyunları Seç</string>
+    <string name="dialog_save">Kaydet</string>
+    <string name="dialog_cancel">İptal</string>
+    <string name="dialog_no_apps">Kullanıcı uygulaması bulunamadı.</string>
+
+    <string name="section_log_title">Son Olay Günlüğü</string>
+    <string name="log_empty">Henüz kaydedilmiş olay yok.</string>
+
+    <string name="btn_test_enter">Hızlandırmayı Şimdi Test Et</string>
+    <string name="btn_test_exit">Normal Ayarlara Dön</string>
+    <string name="footer_safety_note">Oyun ikililerine enjeksiyon veya değişiklik yapılmaz. Çıkışta veya ekran kapandığında eski değerler otomatik geri yüklenir.</string>
+
+    <string name="msg_applying">Uygulanıyor…</string>
+    <string name="msg_applied">Ayarlar güncellendi</string>
+    <string name="msg_boost_entered">Oyun hızlandırma etkinleştirildi</string>
+    <string name="msg_boost_exited">Normal ayarlar geri yüklendi</string>
+    <string name="msg_games_synced">Hedef oyunlar eşitlendi (%1$d algılandı)</string>
+    <string name="msg_games_saved">Hedef oyunlar kaydedildi</string>
+    <string name="msg_failed">İşlem başarısız: %1$s</string>
+</resources>

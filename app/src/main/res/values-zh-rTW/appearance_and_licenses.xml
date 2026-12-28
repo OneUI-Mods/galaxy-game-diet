@@ -1,0 +1,11 @@
+<resources>
+    <string name="material_you_description">使應用程式色彩配合桌布顏色（關閉時使用預設藍色主題）</string>
+    <string name="material_you_unavailable">此裝置不支援，將使用預設藍色主題</string>
+    <string name="license_summary">此應用程式與使用的程式庫（%1$d）</string>
+    <string name="license_copied">已複製</string>
+    <string name="license_app_section">此應用程式</string>
+    <string name="license_libraries_section">開放原始碼程式庫</string>
+    <string name="legal_title">開放原始碼授權</string>
+    <string name="legal_back">返回</string>
+    <string name="legal_load_error">無法載入此授權條款。</string>
+</resources>

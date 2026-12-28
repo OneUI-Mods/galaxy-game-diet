@@ -1,0 +1,11 @@
+<resources>
+    <string name="material_you_description">Подбирать цвета приложения под обои (при отключении используется стандартная синяя тема)</string>
+    <string name="material_you_unavailable">Не поддерживается на этом устройстве; используется стандартная синяя тема</string>
+    <string name="license_summary">Это приложение и его библиотеки (%1$d)</string>
+    <string name="license_copied">Скопировано</string>
+    <string name="license_app_section">Это приложение</string>
+    <string name="license_libraries_section">Библиотеки с открытым исходным кодом</string>
+    <string name="legal_title">Лицензии открытого ПО</string>
+    <string name="legal_back">Назад</string>
+    <string name="legal_load_error">Не удалось загрузить эту лицензию.</string>
+</resources>
