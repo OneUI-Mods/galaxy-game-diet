@@ -52,7 +52,7 @@
     <string name="feat_cpu_focus_title">CPU 발열 여유 및 저지연 집중</string>
     <string name="feat_cpu_focus_desc">top-app에 저지연 우선(latency_sensitive=1)을 적용하고 system-background 상한과 restricted 작업을 소형 코어로 제한해 발열 여유를 게임에 집중합니다.</string>
     <string name="feat_vm_io_title">끊김 방지 VM / I/O 전환</string>
-    <string name="feat_vm_io_desc">게임 중에만 vm.swappiness를 낮추고 vm.stat_interval을 60초로 늘리며 UFS 미리 읽기를 최적화해 kswapd0로 인한 끊김을 줄입니다.</string>
+    <string name="feat_vm_io_desc">게임 중에만 vm.swappiness를 낮추고 vm.stat_interval을 60초로 늘리며 UFS/eMMC 미리 읽기를 최적화해 kswapd0로 인한 끊김을 줄입니다.</string>
     <string name="feat_trim_cached_title">시작 시 캐시된 백그라운드 앱 정리</string>
     <string name="feat_trim_cached_desc">게임 진입 직후 캐시 전용 백그라운드 프로세스만 정리(am kill-all)합니다. 활성 서비스, 알림, 키보드, 런처는 유지됩니다.</string>
     <string name="feat_drop_slab_title">시작 시 불필요한 Slab 캐시 회수</string>

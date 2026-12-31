@@ -31,11 +31,11 @@ Galaxy Game Diet, One UI çalıştıran Samsung Galaxy cihazlar için bir root m
 - **Oyunlar için CPU termal payı ve düşük gecikme**
   - Ön plan uygulaması için `top-app/cpu.uclamp.latency_sensitive = 1` ayarlar.
   - `system-background/cpu.uclamp.max` üst sınırını uygular (önerilen `%35`).
-  - `restricted/cpus = 0-1` ile kısıtlı görevleri prime çekirdeklerden uzak tutar.
+  - Uygun olduğunda `restricted/cpus` değerini izin verilen çevrimiçi çekirdekler arasından en düşük `cpu_capacity` değerine sahip iki çekirdekle sınırlar.
 - **Çizim ve ana iş parçacığı öncelik artırımı (`thread_boost`)**
   - Oyuna müdahale etmeden Unity/Unreal temel iş parçacıklarının (`UnityMain`, `UnityGfxDeviceW`, `Vulkan Submission`, `RenderThread` vb.) çekirdek önceliğini artırır; zaten `nice = -4` veya üzerinde olanlara dokunmaz ve oyun bitince eski `nice` değerini geri yükler.
 - **Takılmayı azaltan VM / I/O profili**
-  - Oyun sırasında `vm.swappiness` değerini düşürür (önerilen `15`), `vm.stat_interval = 60` ve UFS `read_ahead_kb = 128` ayarlayarak `kswapd0` kaynaklı takılmaları azaltır.
+  - Oyun sırasında `vm.swappiness` değerini düşürür (önerilen `15`), `vm.stat_interval = 60` ve UFS/eMMC `read_ahead_kb = 128` ayarlayarak `kswapd0` kaynaklı takılmaları azaltır.
 - **Oyun açılışında güvenli bellek temizliği (iki bağımsız anahtar)**
   - **Önbellekteki arka plan uygulamalarını temizle** (`am kill-all`): bildirimler, klavye ve başlatıcıyı koruyarak önbellekli süreçleri sonlandırır.
   - **Eski Slab önbelleğini temizle** (`drop_caches=2`): uygulama kapatmadan dentry/inode önbelleğini boşaltır.

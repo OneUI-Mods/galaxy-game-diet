@@ -31,11 +31,11 @@ APK rilis bertanda tangan sudah menyertakan modul root (`galaxy_game_diet.zip`) 
 - **Ruang termal CPU & latensi lebih rendah**
   - Menetapkan `top-app/cpu.uclamp.latency_sensitive = 1` untuk memprioritaskan latensi rendah.
   - Membatasi `system-background/cpu.uclamp.max` (disarankan `35%`).
-  - Menetapkan `restricted/cpus = 0-1` agar tugas terbatas menjauhi inti prime.
+  - Jika tersedia, membatasi `restricted/cpus` ke dua inti aktif yang diizinkan dengan nilai `cpu_capacity` terendah.
 - **Peningkatan prioritas thread utama & render (`thread_boost`)**
   - Menaikkan prioritas penjadwalan kernel untuk thread penting Unity/Unreal (`UnityMain`, `UnityGfxDeviceW`, `Vulkan Submission`, `RenderThread`, dll.) tanpa mengubah file game. Thread yang sudah berada di `nice = -4` atau lebih tinggi tidak diubah, dan nilai `nice` awal dipulihkan saat selesai bermain.
 - **Profil VM / I/O lebih mulus**
-  - Menurunkan `vm.swappiness` (disarankan `15`), mengatur `vm.stat_interval = 60`, serta UFS `read_ahead_kb = 128` saat bermain untuk mengurangi lag akibat `kswapd0`.
+  - Menurunkan `vm.swappiness` (disarankan `15`), mengatur `vm.stat_interval = 60`, serta UFS/eMMC `read_ahead_kb = 128` saat bermain untuk mengurangi lag akibat `kswapd0`.
 - **Pembersihan memori aman saat game dibuka (dua sakelar terpisah)**
   - **Bersihkan aplikasi latar belakang dalam cache** (`am kill-all`): menghentikan proses cache tanpa mengganggu notifikasi, IME, dan peluncur.
   - **Bebaskan cache Slab lama** (`drop_caches=2`): membebaskan cache dentry/inode tanpa menutup aplikasi.

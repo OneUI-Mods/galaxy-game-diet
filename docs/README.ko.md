@@ -31,11 +31,11 @@ Galaxy Game Diet은 Samsung Galaxy / One UI용 루트 모듈과 관리 앱입니
 - **게임에 CPU 발열 여유 확보 및 지연 감소**
   - `top-app/cpu.uclamp.latency_sensitive = 1`로 전면 앱의 저지연 처리를 우선합니다.
   - `system-background/cpu.uclamp.max` 상한을 설정합니다(권장 `35%`).
-  - `restricted/cpus = 0-1`로 제한 작업을 프라임 코어에서 분리합니다.
+  - 허용된 온라인 코어 중 `cpu_capacity`가 가장 낮은 코어가 두 개 이상이면 그중 두 개로 `restricted/cpus`를 제한합니다.
 - **렌더링·메인 스레드 우선순위 상향(`thread_boost`)**
   - 게임을 변조하지 않고 커널 수준에서 Unity/Unreal 주요 스레드(`UnityMain`, `UnityGfxDeviceW`, `Vulkan Submission`, `RenderThread` 등)의 우선순위를 높입니다. 이미 목표 `nice = -4` 이상이면 변경하지 않으며, 게임 종료 시 원래 `nice` 값으로 복원합니다.
 - **끊김을 줄이는 VM / I/O 프로파일**
-  - 게임 중 `vm.swappiness`를 낮추고(권장 `15`), `vm.stat_interval = 60`, UFS `read_ahead_kb = 128`을 적용해 `kswapd0`로 인한 스터터링을 완화합니다.
+  - 게임 중 `vm.swappiness`를 낮추고(권장 `15`), `vm.stat_interval = 60`, UFS/eMMC `read_ahead_kb = 128`을 적용해 `kswapd0`로 인한 스터터링을 완화합니다.
 - **게임 시작 시 안전한 메모리 확보(독립 토글 2종)**
   - **캐시된 백그라운드 앱 정리**(`am kill-all`): 알림·IME·런처를 유지하면서 캐시된 백그라운드 프로세스만 종료합니다.
   - **불필요한 Slab 회수**(`drop_caches=2`): 앱을 종료하지 않고 회수 가능한 dentry/inode 캐시를 해제합니다.

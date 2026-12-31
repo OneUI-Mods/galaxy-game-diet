@@ -52,7 +52,7 @@
     <string name="feat_cpu_focus_title">CPU Isıl Pay ve Düşük Gecikme Odağı</string>
     <string name="feat_cpu_focus_desc">top-app için latency_sensitive=1 ayarlar, system-background uclamp.max sınırını daraltır ve restricted görevleri küçük çekirdeklere izole eder.</string>
     <string name="feat_vm_io_title">Takılma Önleyici VM / I/O Profili</string>
-    <string name="feat_vm_io_desc">Oyun sırasında vm.swappiness\'ı düşürür, vm.stat_interval\'i 60 sn\'ye uzatır ve UFS read_ahead_kb\'yi 128 KB yaparak kswapd0 kaynaklı takılmaları azaltır.</string>
+    <string name="feat_vm_io_desc">Oyun sırasında vm.swappiness\'ı düşürür, vm.stat_interval\'i 60 sn\'ye uzatır ve UFS/eMMC read_ahead_kb\'yi 128 KB yaparak kswapd0 kaynaklı takılmaları azaltır.</string>
     <string name="feat_trim_cached_title">Başlangıçta Önbellekli Arka Plan Uygulamalarını Temizle</string>
     <string name="feat_trim_cached_desc">Oyuna girerken yalnızca önbellekteki arka plan işlemlerini (am kill-all) temizler; etkin hizmetleri, bildirimleri, klavyeyi ve başlatıcıyı korur.</string>
     <string name="feat_drop_slab_title">Başlangıçta Gereksiz Slab Önbelleğini Temizle</string>

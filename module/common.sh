@@ -2,6 +2,8 @@
 # 更新前後のモジュールと管理アプリで状態・排他制御・設定解釈を共有する。
 CONF_DIR="/data/adb/galaxy_game_diet"
 PROC_DIR=/proc
+BLOCK_DIR=/sys/block
+DEV_BLOCK_DIR=/dev/block
 CONF_FILE="$CONF_DIR/config.conf"
 BASE_FILE="$CONF_DIR/saved_baseline.conf"
 ACTIVE_FILE="$CONF_DIR/active_game"
@@ -22,6 +24,37 @@ LF='
 read_value() {
     value=""
     { IFS= read -r value || [ -n "$value" ]; } 2>/dev/null < "$1"
+}
+
+# 保存したデバイス名も検証し、パーティション・リムーバブル媒体・USB 機器は除外する。
+read_ahead_path() {
+    case "$1" in sd[a-z]|ufs|ufs[0-9]|mmcblk[0-9]) ;; *) return 1 ;; esac
+    path="$BLOCK_DIR/$1/queue/read_ahead_kb"
+    [ -r "$path" ] && read_value "$BLOCK_DIR/$1/removable" && [ "$value" = 0 ] || return 1
+    physical=$(readlink -f "$BLOCK_DIR/$1") || return 1
+    case "$physical" in */usb[0-9]*/*) return 1 ;; esac
+    return 0
+}
+
+select_read_ahead() {
+    # userdata が指すパーティションの親を優先し、対応が不明なときは別の機器に書かない。
+    for link in "$DEV_BLOCK_DIR/by-name/userdata" "$DEV_BLOCK_DIR/bootdevice/by-name/userdata"; do
+        [ -L "$link" ] || continue
+        partition=$(readlink -f "$link") || return 1
+        partition=${partition##*/}
+        for disk in "$BLOCK_DIR"/sd[a-z] "$BLOCK_DIR"/ufs "$BLOCK_DIR"/ufs[0-9] "$BLOCK_DIR"/mmcblk[0-9]; do
+            [ -d "$disk/$partition" ] || continue
+            device=${disk##*/}
+            read_ahead_path "$device"
+            return
+        done
+        return 1
+    done
+    # パーティション名のリンクを公開しない端末では主要な内蔵デバイスだけを調べる。
+    for device in sda ufs0 ufs mmcblk0; do
+        if read_ahead_path "$device"; then return 0; fi
+    done
+    return 1
 }
 
 strip_ws() {

@@ -23,7 +23,11 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textview.MaterialTextView
+import java.math.BigDecimal
 import java.util.Locale
+
+internal fun formatGpuClock(hz: Long): String =
+    "${BigDecimal.valueOf(hz, 6).stripTrailingZeros().toPlainString()} MHz"
 
 /**
  * Galaxy Game Diet のメイン管理画面。
@@ -465,7 +469,7 @@ class MainActivity : AppCompatActivity() {
             metricMemAvail.text = unknown
         }
 
-        val clock = snapshot.gpuClockHz?.let { "${it / 1_000_000L} MHz" } ?: unknown
+        val clock = snapshot.gpuClockHz?.let(::formatGpuClock) ?: unknown
         fun temperature(value: Int?): String =
             value?.let { String.format(Locale.US, "%.1f°C", it / 1000.0) } ?: unknown
         metricGpuTemp.text =

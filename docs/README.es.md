@@ -31,11 +31,11 @@ El APK de lanzamiento firmado ya incluye el módulo root (`galaxy_game_diet.zip`
 - **Margen térmico de CPU y menor latencia**
   - Activa `top-app/cpu.uclamp.latency_sensitive = 1` para priorizar baja latencia en primer plano.
   - Limita `system-background/cpu.uclamp.max` (recomendado `35%`).
-  - Establece `restricted/cpus = 0-1` para alejar las tareas restringidas de los núcleos prime.
+  - Limita `restricted/cpus` a dos núcleos permitidos y activos con el menor valor de `cpu_capacity`, si hay dos disponibles.
 - **Impulso de prioridad para hilos principales y de render (`thread_boost`)**
   - Eleva en el kernel la prioridad de hilos clave de Unity/Unreal (`UnityMain`, `UnityGfxDeviceW`, `Vulkan Submission`, `RenderThread`, etc.) sin alterar el juego. No modifica hilos que ya estén en `nice = -4` o superior y restaura el valor `nice` original al terminar.
 - **Perfil VM / E/S para mayor fluidez**
-  - Durante el juego reduce `vm.swappiness` (recomendado `15`), fija `vm.stat_interval = 60` y UFS `read_ahead_kb = 128` para disminuir los tirones provocados por `kswapd0`.
+  - Durante el juego reduce `vm.swappiness` (recomendado `15`), fija `vm.stat_interval = 60` y UFS/eMMC `read_ahead_kb = 128` para disminuir los tirones provocados por `kswapd0`.
 - **Limpieza segura de memoria al iniciar un juego (dos interruptores independientes)**
   - **Limpiar apps en caché en segundo plano** (`am kill-all`): detiene procesos en caché manteniendo notificaciones, teclado y lanzador.
   - **Liberar caché Slab obsoleta** (`drop_caches=2`): libera caché dentry/inode sin cerrar aplicaciones.

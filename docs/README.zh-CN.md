@@ -31,11 +31,11 @@ Galaxy Game Diet 是一款面向 Samsung Galaxy / One UI 的 Root 模块与管�
 - **为游戏保留 CPU 散热预算并降低延迟**
   - 设置 `top-app/cpu.uclamp.latency_sensitive = 1` 优先保障前台低延迟响应。
   - 限制 `system-background/cpu.uclamp.max` 上限（推荐 `35%`）。
-  - 设置 `restricted/cpus = 0-1` 将受限任务移出超大核。
+  - 在允许使用且在线的核心中，若有至少两个核心的 `cpu_capacity` 为最低值，则将 `restricted/cpus` 限制为其中两个。
 - **渲染与主线程优先级提升（`thread_boost`）**
   - 不修改游戏本身，在内核侧提升 Unity / Unreal 核心线程（如 `UnityMain`、`UnityGfxDeviceW`、`Vulkan Submission`、`RenderThread`）的调度优先级；已达到或高于 `nice = -4` 的线程不会重复叠加，退出游戏时恢复原 `nice` 值。
 - **减少卡顿的 VM / I/O 配置**
-  - 游戏期间降低 `vm.swappiness`（推荐 `15`），设置 `vm.stat_interval = 60` 与 UFS `read_ahead_kb = 128`，抑制 `kswapd0` 引发的卡顿。
+  - 游戏期间降低 `vm.swappiness`（推荐 `15`），设置 `vm.stat_interval = 60` 与 UFS/eMMC `read_ahead_kb = 128`，抑制 `kswapd0` 引发的卡顿。
 - **游戏启动时安全释放内存（两个独立开关）**
   - **清理缓存后台应用**（`am kill-all`）：在不影响通知、输入法与桌面的前提下结束已缓存的后台进程。
   - **回收冗余 Slab 缓存**（`drop_caches=2`）：不结束任何应用，仅释放可回收的 dentry / inode 缓存。

@@ -52,7 +52,7 @@
     <string name="feat_cpu_focus_title">CPU 散热余量与低延迟集中</string>
     <string name="feat_cpu_focus_desc">将 top-app 设为低延迟优先（latency_sensitive=1），限制 system-background 上限并将 restricted 任务约束在小核，将散热余量集中给游戏。</string>
     <string name="feat_vm_io_title">防卡顿 VM / I/O 切换</string>
-    <string name="feat_vm_io_desc">仅在游戏期间降低 vm.swappiness、将 vm.stat_interval 延长至 60 秒并优化 UFS 预读，抑制 kswapd0 引发的掉帧卡顿。</string>
+    <string name="feat_vm_io_desc">仅在游戏期间降低 vm.swappiness、将 vm.stat_interval 延长至 60 秒并优化 UFS/eMMC 预读，抑制 kswapd0 引发的掉帧卡顿。</string>
     <string name="feat_trim_cached_title">启动时清理已缓存后台应用</string>
     <string name="feat_trim_cached_desc">进入游戏时仅清理纯缓存后台进程（am kill-all），保留活跃服务、通知、输入法和桌面。</string>
     <string name="feat_drop_slab_title">启动时回收多余 Slab 缓存</string>

@@ -130,47 +130,81 @@ class GameDietRepository {
             awk '/^(MemAvailable|Slab):/{gsub(":","",$1); print "MEM_" $1 "=" $2}' /proc/meminfo 2>/dev/null
 
             metric() {
-              reading=""
-              { IFS= read -r reading || [ -n "$reading" ]; } 2>/dev/null < "$2" && echo "$1=$reading"
+              key=$1
+              shift
+              for node in "$@"; do
+                reading=""
+                { read -r reading || [ -n "$reading" ]; } 2>/dev/null < "$node" || continue
+                [ -n "$reading" ] || continue
+                if [ "$key" = GPU_CLK ]; then
+                  case "$reading" in *[!0-9]*) continue ;; esac
+                fi
+                echo "$key=$reading"
+                return
+              done
             }
-            metric GPU_CLK /sys/class/kgsl/kgsl-3d0/gpuclk
+            metric GPU_CLK \
+              /sys/class/kgsl/kgsl-3d0/gpuclk \
+              /sys/class/kgsl/kgsl-3d0/clock_mhz \
+              /sys/kernel/gpu/gpu_clock \
+              /sys/class/misc/mali0/device/clock \
+              /sys/class/devfreq/*sgpu*/cur_freq \
+              /sys/class/devfreq/*mali*/cur_freq \
+              /sys/class/devfreq/*gpu*/cur_freq
             metric CG_TOP_LAT /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive
             metric CG_SYSBG_MAX /dev/cpuctl/system-background/cpu.uclamp.max
             metric CG_REST_CPUS /dev/cpuset/restricted/cpus
             metric VM_SWAPPINESS /proc/sys/vm/swappiness
             metric VM_STAT_INT /proc/sys/vm/stat_interval
-            metric IO_READAHEAD /sys/block/sda/queue/read_ahead_kb
+            if command -v select_read_ahead >/dev/null 2>&1; then
+              if select_read_ahead; then metric IO_READAHEAD "$path"; fi
+            else
+              # 未導入時と旧版では表示用の読み取りだけを行う。
+              metric IO_READAHEAD /sys/block/sda/queue/read_ahead_kb \
+                /sys/block/ufs0/queue/read_ahead_kb /sys/block/ufs/queue/read_ahead_kb \
+                /sys/block/mmcblk0/queue/read_ahead_kb
+            fi
 
             scan_zones() {
-              gpu=""
-              cpu=""
-              valid_paths=""
-              for zone in "$@"; do
-                sensor=""
-                { IFS= read -r sensor || [ -n "$sensor" ]; } 2>/dev/null < "$zone/type" || continue
-                case "$sensor" in
-                  gpu*) kind=gpu ;;
-                  cpu-0-4-1|cpu-1-0-0|cpullc-0-0) kind=cpu ;;
-                  *) continue ;;
-                esac
-                # 一時的に温度を読めないセンサーも次回の対象に残す。
-                valid_paths="$valid_paths $zone"
-                temp=""
-                { IFS= read -r temp || [ -n "$temp" ]; } 2>/dev/null < "$zone/temp" || continue
-                case "${temp#-}" in ''|*[!0-9]*) continue ;; esac
-                if [ "$kind" = gpu ]; then
-                  if [ -z "$gpu" ] || [ "$temp" -gt "$gpu" ]; then gpu=$temp; fi
-                elif [ -z "$cpu" ] || [ "$temp" -gt "$cpu" ]; then cpu=$temp; fi
-              done
+              # ゾーンごとに外部コマンドを起動せず、種類を確認してから温度を読む。
+              LC_ALL=C awk -v cached="$cached" '
+                function read_line(path, line) {
+                  if ((getline line < path) <= 0) line = ""
+                  close(path)
+                  gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+                  return line
+                }
+                function classify(name) {
+                  if (name ~ /batt|charg|chg|skin|surface|ambient|pmic|usb|board/) return ""
+                  if (name ~ /^(gpu|g3d|sgpu|mali|mtktsgpu)/) return "GPU"
+                  if (name ~ /^(big|mid[0-9]*|little|prime)$/) return "CPU"
+                  if (name ~ /^mtktscpu/ || name ~ /^cpu($|[0-9_-]|llc|ss|big|little|mid|prime|thermal|temp|cluster|core)/) return "CPU"
+                  return ""
+                }
+                BEGIN {
+                  for (i = 1; i < ARGC; i++) {
+                    zone = ARGV[i]
+                    kind = classify(tolower(read_line(zone "/type")))
+                    if (kind == "") {
+                      if (cached != "") exit 1
+                      continue
+                    }
+                    # 一時的に温度を読めないセンサーも次回の対象に残す。
+                    print "ZONE=" zone
+                    temp = read_line(zone "/temp")
+                    if (temp ~ /^-?[0-9]+$/) print kind "_TEMP=" temp
+                  }
+                  exit 0
+                }
+              ' "$@"
             }
             cached='$$paths'
-            if [ -n "$cached" ]; then scan_zones $cached; fi
-            if [ -z "$cached" ] || [ "${valid_paths# }" != "$cached" ]; then
+            if [ -n "$cached" ] && readings=$(scan_zones $cached); then
+              printf '%s\n' "$readings"
+            else
+              cached=""
               scan_zones /sys/class/thermal/thermal_zone*
             fi
-            for zone in $valid_paths; do echo "ZONE=$zone"; done
-            echo "GPU_TEMP=$gpu"
-            echo "CPU_TEMP=$cpu"
 
             section() {
               echo "$1"
@@ -322,11 +356,34 @@ class GameDietRepository {
             fi
             """.trimIndent()
 
-        /**
-         * シェル出力を解析して DeviceSnapshot を構築する（テスト可能）。
-         */
+        // 単位表記のないドライバでも値域から判定し、停止中の 0 Hz は欠測と区別する。
+        private fun gpuClockHz(raw: String?): Long? {
+            val value = raw?.toLongOrNull() ?: return null
+            return when (value) {
+                in 0L..5_000L -> value * 1_000_000L
+                in 10_000L..5_000_000L -> value * 1_000L
+                in 10_000_000L..5_000_000_000L -> value
+                else -> null
+            }
+        }
+
+        // 同じ端末でも単位が異なるため、センサーごとにミリ℃に換算してから比較する。
+        private fun highestTemperatureMilliC(previous: Int?, raw: String): Int? {
+            val value = raw.toIntOrNull() ?: return previous
+            val milliC = when (value) {
+                in -50..150 -> value * 1_000
+                in -500..1_499 -> value * 100
+                in -50_000..150_000 -> value
+                else -> return previous
+            }
+            return if (previous == null || milliC > previous) milliC else previous
+        }
+
+        /** シェル出力を解析して DeviceSnapshot を構築する。 */
         internal fun parseSnapshotOutput(rawOutput: String?): DeviceSnapshot {
             val kv = HashMap<String, String>()
+            var gpuTempMilliC: Int? = null
+            var cpuTempMilliC: Int? = null
             val conf = StringBuilder()
             val auto = StringBuilder()
             val inc = StringBuilder()
@@ -356,8 +413,12 @@ class GameDietRepository {
                             else -> {
                                 val eq = line.indexOf('=')
                                 if (eq > 0) {
-                                    kv[line.substring(0, eq).trim()] =
-                                        line.substring(eq + 1).trim()
+                                    val value = line.substring(eq + 1).trim()
+                                    when (val key = line.substring(0, eq).trim()) {
+                                        "GPU_TEMP" -> gpuTempMilliC = highestTemperatureMilliC(gpuTempMilliC, value)
+                                        "CPU_TEMP" -> cpuTempMilliC = highestTemperatureMilliC(cpuTempMilliC, value)
+                                        else -> kv[key] = value
+                                    }
                                 }
                             }
                         }
@@ -376,9 +437,9 @@ class GameDietRepository {
                 activeGame = kv["ACTIVE_GAME"].orEmpty(),
                 memAvailableKb = kv["MEM_MemAvailable"]?.toLongOrNull() ?: 0L,
                 slabKb = kv["MEM_Slab"]?.toLongOrNull() ?: 0L,
-                gpuClockHz = kv["GPU_CLK"]?.toLongOrNull(),
-                gpuTempMilliC = kv["GPU_TEMP"]?.toIntOrNull(),
-                cpuTempMilliC = kv["CPU_TEMP"]?.toIntOrNull(),
+                gpuClockHz = gpuClockHz(kv["GPU_CLK"]),
+                gpuTempMilliC = gpuTempMilliC,
+                cpuTempMilliC = cpuTempMilliC,
                 liveTopAppLat = kv["CG_TOP_LAT"].orEmpty(),
                 liveSysbgMax = kv["CG_SYSBG_MAX"].orEmpty(),
                 liveRestrictedCpus = kv["CG_REST_CPUS"].orEmpty(),

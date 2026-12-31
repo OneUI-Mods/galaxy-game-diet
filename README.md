@@ -31,11 +31,11 @@ Galaxy Game Diet は Samsung Galaxy / One UI 向けのルートモジュール�
 - **ゲーム側に CPU の熱枠を確保し、遅延を軽減**
   - `top-app/cpu.uclamp.latency_sensitive = 1` で前面アプリの低遅延処理を優先します。
   - `system-background/cpu.uclamp.max` に上限を設定します（推奨 `35%`）。
-  - `restricted/cpus = 0-1` で制限対象の処理をプライムコアから外します。
+  - 許可済みでオンラインのコアから、端末の `cpu_capacity` が最小の 2 コアを `restricted/cpus` に指定します。性能情報が不足する場合や候補が 2 つ未満の場合は変更しません。
 - **描画・メインスレッドの優先度引き上げ（`thread_boost`）**
   - ゲーム本体を変更せず、Unity / Unreal の主要スレッド（`UnityMain`、`UnityGfxDeviceW`、`Vulkan Submission`、`RenderThread` など）の優先度をカーネル側で引き上げます。すでに目標の `nice = -4` 以上の優先度なら変更せず、繰り返し適用しても効果は重複しません。ゲーム終了時は元の `nice` 値へ戻します。
 - **スタッターを抑える VM / I/O プロファイル**
-  - ゲーム中は `vm.swappiness` を下げ（推奨 `15`）、`vm.stat_interval = 60`、UFS の `read_ahead_kb = 128` を設定して、`kswapd0` によるカクつきを抑えます。
+  - ゲーム中は `vm.swappiness` を下げ（推奨 `15`）、`vm.stat_interval = 60`、UFS/eMMC の `read_ahead_kb = 128` を設定して、`kswapd0` によるカクつきを抑えます。
 - **ゲーム開始時の安全なメモリ確保（独立した 2 つのトグル）**
   - **キャッシュ済み裏アプリの整理**（`am kill-all`）は、通知・IME・ランチャーを維持しながら、キャッシュ済みのバックグラウンドプロセスを終了します。
   - **不要 Slab の回収**（`drop_caches=2`）は、アプリを終了せずに回収可能な dentry / inode キャッシュを解放します。

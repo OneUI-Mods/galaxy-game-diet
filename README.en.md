@@ -31,11 +31,11 @@ The signed release APK bundles the root module (`galaxy_game_diet.zip`) in its a
 - **CPU thermal headroom and lower latency for games**
   - Sets `top-app/cpu.uclamp.latency_sensitive = 1` to prioritize low latency for the foreground app.
   - Sets an upper limit for `system-background/cpu.uclamp.max` (recommended value `35%`).
-  - Sets `restricted/cpus = 0-1` to keep restricted tasks off prime cores.
+  - Limits `restricted/cpus` to two permitted, online cores with the lowest `cpu_capacity`. The setting stays unchanged if capacity data is missing or fewer than two cores qualify.
 - **Render and main thread priority boost (`thread_boost`)**
   - Raises the kernel scheduling priority of key Unity and Unreal threads such as `UnityMain`, `UnityGfxDeviceW`, `Vulkan Submission`, and `RenderThread` without modifying the game. Threads already at or above the target priority of `nice = -4` are left alone so repeated boosts do not stack, and original `nice` values are restored when gameplay ends.
 - **VM / I/O profile for smoother gameplay**
-  - During gameplay, the module lowers `vm.swappiness` (recommended value `15`), sets `vm.stat_interval = 60`, and sets UFS `read_ahead_kb = 128` to reduce stutter caused by `kswapd0`.
+  - During gameplay, the module lowers `vm.swappiness` (recommended value `15`), sets `vm.stat_interval = 60`, and sets UFS/eMMC `read_ahead_kb = 128` to reduce stutter caused by `kswapd0`.
 - **Safe memory cleanup at game launch (two independent toggles)**
   - **Trim cached background apps** (`am kill-all`) stops cached background processes while keeping notifications, the IME, and the launcher active.
   - **Reclaim stale Slab cache** (`drop_caches=2`) frees reclaimable dentry and inode caches without stopping apps.

@@ -52,7 +52,7 @@
     <string name="feat_cpu_focus_title">Приоритет CPU по нагреву и задержке</string>
     <string name="feat_cpu_focus_desc">Включает latency_sensitive=1 для top-app, ограничивает uclamp.max для system-background и изолирует restricted-задачи на малые ядра.</string>
     <string name="feat_vm_io_title">Профиль VM / I/O без микрофризов</string>
-    <string name="feat_vm_io_desc">Во время игры снижает vm.swappiness, увеличивает vm.stat_interval до 60 с и настраивает UFS read_ahead_kb на 128 КБ, уменьшая фризы от kswapd0.</string>
+    <string name="feat_vm_io_desc">Во время игры снижает vm.swappiness, увеличивает vm.stat_interval до 60 с и настраивает UFS/eMMC read_ahead_kb на 128 КБ, уменьшая фризы от kswapd0.</string>
     <string name="feat_trim_cached_title">Очищать кэшированные фоновые приложения при запуске</string>
     <string name="feat_trim_cached_desc">Очищает только кэшированные фоновые процессы (am kill-all) при входе в игру, сохраняя сервисы, уведомления, клавиатуру и лаунчер.</string>
     <string name="feat_drop_slab_title">Очищать лишний кэш Slab при запуске</string>

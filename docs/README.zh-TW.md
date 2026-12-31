@@ -31,11 +31,11 @@ Galaxy Game Diet 是專為 Samsung Galaxy / One UI 設計的 Root 模組與管�
 - **為遊戲保留 CPU 散熱餘裕並降低延遲**
   - 設定 `top-app/cpu.uclamp.latency_sensitive = 1`，優先處理前景低延遲任務。
   - 限制 `system-background/cpu.uclamp.max` 上限（建議 `35%`）。
-  - 設定 `restricted/cpus = 0-1`，使受限任務遠離超大核。
+  - 在允許使用且上線的核心中，若至少有兩個核心的 `cpu_capacity` 為最低值，則將 `restricted/cpus` 限制為其中兩個。
 - **算繪與主執行緒優先權提升（`thread_boost`）**
   - 不修改遊戲本身，在核心端提高 Unity / Unreal 主要執行緒（`UnityMain`、`UnityGfxDeviceW`、`Vulkan Submission`、`RenderThread` 等）的排程優先權；已高於或等於 `nice = -4` 時不會重複疊加，結束遊戲後還原原 `nice` 值。
 - **減少卡頓的 VM / I/O 設定檔**
-  - 遊戲期間降低 `vm.swappiness`（建議 `15`），設定 `vm.stat_interval = 60` 與 UFS `read_ahead_kb = 128`，減緩 `kswapd0` 造成的頓挫。
+  - 遊戲期間降低 `vm.swappiness`（建議 `15`），設定 `vm.stat_interval = 60` 與 UFS/eMMC `read_ahead_kb = 128`，減緩 `kswapd0` 造成的頓挫。
 - **啟動遊戲時安全釋放記憶體（兩個獨立開關）**
   - **清理快取背景應用程式**（`am kill-all`）：保留通知、輸入法與啟動器，僅結束已快取的背景程序。
   - **回收多餘 Slab 快取**（`drop_caches=2`）：不結束任何應用程式，僅釋放可回收的 dentry / inode 快取。

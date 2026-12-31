@@ -16,6 +16,8 @@ fail() {
 # テスト用コピーに限り、カーネルのファイルと外部コマンドを差し替える。
 sed 's|^CONF_DIR=.*|CONF_DIR="$MODDIR/state"|
      s|^PROC_DIR=.*|PROC_DIR="$MODDIR/proc"|
+     s|^BLOCK_DIR=.*|BLOCK_DIR="$MODDIR/sys/block"|
+     s|^DEV_BLOCK_DIR=.*|DEV_BLOCK_DIR="$MODDIR/dev/block"|
      s|^read_value()|read_file_value()|
      s|^read_stat()|read_proc_stat()|' "$module/common.sh" > "$MODDIR/common.sh"
 cat >> "$MODDIR/common.sh" <<'MOCK'
@@ -60,7 +62,7 @@ am() { return 1; }
 stat() { printf '200\n'; }
 MOCK
 sed 's|path=/dev/|path="$MODDIR"/dev/|g
-     s|path=/sys/|path="$MODDIR"/sys/|g
+     s|^CPU_DIR=.*|CPU_DIR="$MODDIR/sys/devices/system/cpu"|
      /system\/bin\/renice/d
      /if write_setting "\$target"; then/a\
             [ -f "$PENDING_FILE" ] || exit 41\
@@ -80,6 +82,86 @@ if run_apply enter game.one; then fail 無効時の自動適用; fi
 [ ! -f "$ACTIVE_FILE" ] || fail 無効時の状態
 run_apply manual-enter
 run_apply exit
+
+# コアの性能順・許可範囲・オンライン状態が異なる場合と情報不足時の動作を確認する。
+(
+    cpu_dir="$MODDIR/sys/devices/system/cpu"
+    restricted="$MODDIR/dev/cpuset/restricted/cpus"
+    mkdir -p "${restricted%/*}"
+    for index in 0 1 2 3 4 5; do
+        mkdir -p "$cpu_dir/cpu$index"
+        printf '384\n' > "$cpu_dir/cpu$index/cpu_capacity"
+    done
+    printf '0-5\n' > "$cpu_dir/online"
+    printf '0-5\n' > "$restricted"
+    run_apply manual-enter
+    [ "$(cat "$restricted")" = 0-1 ] || fail 連続コア
+    run_apply exit
+    [ "$(cat "$restricted")" = 0-5 ] || fail コア復元
+    printf '1024\n' > "$cpu_dir/cpu0/cpu_capacity"
+    printf '0,2-5\n' > "$restricted"
+    printf '0-2,4-5\n' > "$cpu_dir/online"
+    run_apply manual-enter
+    [ "$(cat "$restricted")" = 2,4 ] || fail 許可済みの低性能コア
+    run_apply exit
+    rm "$cpu_dir/cpu2/cpu_capacity"
+    run_apply manual-enter
+    [ "$(cat "$restricted")" = 0,2-5 ] || fail コア性能不明
+    run_apply exit
+    rm "$restricted"
+)
+
+# 先読みの適用・復元は同じ機器に限定し、外部媒体と旧版の復元先を区別する。
+(
+    printf 'mem_clean_on_enter=0\nthread_boost=0\n' > "$CONF_FILE"
+    queue() { printf '%s/%s/queue/read_ahead_kb' "$BLOCK_DIR" "$1"; }
+    make_disk() {
+        mkdir -p "$BLOCK_DIR/$1/queue"
+        printf '%s\n' "$2" > "$BLOCK_DIR/$1/removable"
+        printf '512\n' > "$(queue "$1")"
+    }
+    make_disk mmcblk1 0
+    make_disk mmcblk0boot0 0
+    make_disk mmcblk0 1
+    make_disk usb1/sda 0
+    ln -s "$BLOCK_DIR/usb1/sda" "$BLOCK_DIR/sda"
+    run_apply manual-enter
+    [ ! -s "$BASE_FILE" ] || fail 外部ストレージ
+    run_apply exit
+    rm "$BLOCK_DIR/sda"
+    make_disk mmcblk0 0
+    run_apply manual-enter
+    [ "$(cat "$(queue mmcblk0)")" = 128 ] && grep -qx read_ahead_mmcblk0=512 "$BASE_FILE" || fail eMMC適用
+    make_disk sda 0
+    printf '384\n' > "$(queue sda)"
+    mv "$(queue mmcblk0)" "$MODDIR/offline"
+    if run_apply exit 2>"$MODDIR/error"; then fail 復元先の消失; fi
+    [ "$(cat "$(queue sda)")" = 384 ] || fail 別デバイスへの復元
+    mv "$MODDIR/offline" "$(queue mmcblk0)"
+    run_apply recover
+    [ "$(cat "$(queue mmcblk0)")" = 512 ] || fail eMMC復元
+
+    for disk in ufs0 sdb; do
+        make_disk "$disk" 0
+        mkdir -p "$DEV_BLOCK_DIR/by-name" "$BLOCK_DIR/$disk/${disk}1"
+        : > "$DEV_BLOCK_DIR/${disk}1"
+        ln -s "$DEV_BLOCK_DIR/${disk}1" "$DEV_BLOCK_DIR/by-name/userdata"
+        run_apply manual-enter
+        [ "$(cat "$(queue "$disk")")" = 128 ] && [ "$(cat "$(queue sda)")" = 384 ] || fail userdata優先
+        run_apply status | grep -qx read_ahead=128 || fail 先読み状態
+        run_apply exit
+        [ "$(cat "$(queue "$disk")")" = 512 ] || fail UFS復元
+        rm "$DEV_BLOCK_DIR/by-name/userdata"
+    done
+    ln -s "$DEV_BLOCK_DIR/unknown" "$DEV_BLOCK_DIR/by-name/userdata"
+    run_apply manual-enter
+    [ ! -s "$BASE_FILE" ] || fail userdata不明
+    run_apply exit
+    printf 'read_ahead=256\n' > "$BASE_FILE"
+    run_apply recover
+    [ "$(cat "$(queue sda)")" = 256 ] || fail 旧版の先読み復元
+    rm -rf "$MODDIR/sys/block" "$MODDIR/dev/block"
+)
 
 # ロック保持者と後続保持者の保護、および開始時刻の異なる古いロックの回収。
 (

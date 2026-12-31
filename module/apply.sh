@@ -3,6 +3,7 @@
 MODDIR=${0%/*}
 . "$MODDIR/common.sh" || exit 1
 LOG_FILE="$MODDIR/last_event.log"
+CPU_DIR=/sys/devices/system/cpu
 RENICE=renice
 [ ! -x /system/bin/renice ] || RENICE=/system/bin/renice
 
@@ -19,10 +20,12 @@ setting_path() {
     case "$1" in
         top_lat) path=/dev/cpuctl/top-app/cpu.uclamp.latency_sensitive; target=1 ;;
         sysbg_max) path=/dev/cpuctl/system-background/cpu.uclamp.max; target=$sysbg_uclamp_max ;;
-        rest_cpus) path=/dev/cpuset/restricted/cpus; target=0-1 ;;
+        rest_cpus) path=/dev/cpuset/restricted/cpus; target=$restricted_target ;;
         swappiness) path="$PROC_DIR/sys/vm/swappiness"; target=$game_swappiness ;;
         stat_interval) path="$PROC_DIR/sys/vm/stat_interval"; target=60 ;;
-        read_ahead) path=/sys/block/sda/queue/read_ahead_kb; target=128 ;;
+        # 旧版の保存値は必ず sda に戻す。新版でも復元時に対象を選び直さない。
+        read_ahead) read_ahead_path sda || return 1; target=128 ;;
+        read_ahead_*) read_ahead_path "${1#read_ahead_}" || return 1; target=128 ;;
         *) return 1 ;;
     esac
 }
@@ -31,15 +34,55 @@ write_setting() {
     [ -w "$path" ] && printf '%s\n' "$1" 2>/dev/null > "$path"
 }
 
+# コア番号と性能順が一致しない端末でも、現在の許可範囲内の低性能側の 2 コアだけを使う。
+restricted_cpus() {
+    awk -v allowed="$1" -v base="$CPU_DIR" '
+        function expand(mask, cpus, ranges, ends, count, i, last, cpu) {
+            count = split(mask, ranges, ",")
+            for (i = 1; i <= count; i++) {
+                if (ranges[i] !~ /^[0-9]+(-[0-9]+)?$/) exit 1
+                last = split(ranges[i], ends, "-")
+                for (cpu = ends[1] + 0; cpu <= ends[last] + 0; cpu++) cpus[cpu] = 1
+            }
+        }
+        BEGIN {
+            if ((getline online < (base "/online")) <= 0) exit 1
+            expand(allowed, permitted)
+            expand(online, active)
+            for (cpu in active) {
+                file = base "/cpu" cpu "/cpu_capacity"
+                if ((getline capacity < file) <= 0 || capacity !~ /^[0-9]+$/ || capacity <= 0) exit 1
+                close(file)
+                if (!minimum || capacity < minimum) minimum = capacity
+                capacities[cpu] = capacity
+            }
+            first = second = -1
+            for (cpu in permitted) {
+                if (capacities[cpu] != minimum) continue
+                if (first < 0 || cpu + 0 < first) { second = first; first = cpu + 0 }
+                else if (second < 0 || cpu + 0 < second) second = cpu + 0
+            }
+            if (second < 0) exit 1
+            print first (second == first + 1 ? "-" : ",") second
+        }
+    '
+}
+
 save_baseline() {
     : > "$BASE_FILE.tmp" || return 1
-    for setting in top_lat sysbg_max rest_cpus swappiness stat_interval read_ahead; do
+    read_ahead_key=""
+    if [ "$vm_io_tune" = 1 ] && select_read_ahead; then read_ahead_key="read_ahead_$device"; fi
+    for setting in top_lat sysbg_max rest_cpus swappiness stat_interval $read_ahead_key; do
         case "$setting" in
             top_lat|sysbg_max|rest_cpus) [ "$cpu_focus" = 1 ] || continue ;;
             *) [ "$vm_io_tune" = 1 ] || continue ;;
         esac
         setting_path "$setting" || return 1
         [ -w "$path" ] && read_value "$path" && [ -n "$value" ] || continue
+        if [ "$setting" = rest_cpus ]; then
+            restricted_target=$(restricted_cpus "$value") || continue
+            target=$restricted_target
+        fi
         [ "$value" != "$target" ] || continue
         printf '%s=%s\n' "$setting" "$value" >> "$BASE_FILE.tmp" || return 1
     done
@@ -269,11 +312,13 @@ main() {
             read_value "$ACTIVE_FILE" || value=none
             echo "ACTIVE_GAME=$value"
             echo "CONFIG: enabled=$enabled cpu=$cpu_focus sysbg=$sysbg_uclamp_max vm=$vm_io_tune swap=$game_swappiness trim=$trim_cached_on_enter slab=$drop_slab_on_enter tboost=$thread_boost"
-            for setting in top_lat sysbg_max rest_cpus swappiness stat_interval read_ahead; do
+            for setting in top_lat sysbg_max rest_cpus swappiness stat_interval; do
                 setting_path "$setting"
                 read_value "$path" || value=""
                 printf '%s=%s\n' "$setting" "$value"
             done
+            select_read_ahead && read_value "$path" || value=""
+            printf 'read_ahead=%s\n' "$value"
             ;;
     esac
 }
