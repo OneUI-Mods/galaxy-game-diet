@@ -51,10 +51,10 @@ android {
 
     defaultConfig {
         applicationId = "net.ryuya_dev.galaxygamediet"
-        minSdk = 37
+        minSdk = 36
         targetSdk = 37
-        versionCode = 116
-        versionName = "1.0.16"
+        versionCode = 117
+        versionName = "1.0.17"
         require(versionCode == moduleVersionCode && "v$versionName" == moduleVersion) {
             "アプリとモジュールのバージョンが一致していません"
         }
