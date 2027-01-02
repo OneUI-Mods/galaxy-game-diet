@@ -1,5 +1,9 @@
 # Galaxy Game Diet
 
+[![GitHub stars](https://img.shields.io/github/stars/OneUI-Mods/galaxy-game-diet?style=flat-square&color=e0a500)](https://github.com/OneUI-Mods/galaxy-game-diet/stargazers)
+[![GitHub release downloads](https://img.shields.io/github/downloads/OneUI-Mods/galaxy-game-diet/total?style=flat-square&color=007ec6)](https://github.com/OneUI-Mods/galaxy-game-diet/releases)
+[![GitHub release](https://img.shields.io/github/v/release/OneUI-Mods/galaxy-game-diet?style=flat-square&color=2da44e)](https://github.com/OneUI-Mods/galaxy-game-diet/releases/latest)
+
 [日本語](../README.md) · [English](../README.en.md) · **한국어** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md) · [Português (Brasil)](README.pt-BR.md) · [Bahasa Indonesia](README.id.md) · [Türkçe](README.tr.md) · [Español](README.es.md)
 
 Galaxy Game Diet은 Samsung Galaxy / One UI용 루트 모듈과 관리 앱입니다. **게임 본체를 변조하지 않고** 대상 게임이 전면에서 실행되는 동안에만 CPU·메모리·I/O를 조정해 발열로 인한 성능 저하와 끊김을 줄이며, 게임을 벗어나면 기존 설정으로 자동 복원합니다.
